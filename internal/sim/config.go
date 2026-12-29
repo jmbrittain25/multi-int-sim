@@ -1,6 +1,6 @@
-// Package sim simulates everything around the viz tool: hidden ground truth,
-// satellites that measure it, and a tasking service. The tracker lives in its
-// own package and sees only the measurements.
+// Package sim is the quick simulator: a whole world of plain measurements at a
+// high rate, live over Kafka or as a recording in S3, with its hidden ground
+// truth and a tasking service. Trackers live elsewhere and see only the measurements.
 package sim
 
 import (
@@ -9,8 +9,6 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
-
-	"github.com/jmbrittain25/in-cluster-viz/internal/tracker"
 )
 
 type Config struct {
@@ -37,8 +35,6 @@ type Config struct {
 	TasksPerDay  int           `yaml:"tasks_per_day"`
 	TaskHorizon  time.Duration `yaml:"task_horizon"`
 	TruthSeconds int           `yaml:"truth_seconds"`
-
-	Tracker tracker.Config `yaml:"tracker"`
 }
 
 func Defaults() Config {
@@ -49,7 +45,6 @@ func Defaults() Config {
 		RevisitSec: 1.6, TaskedSec: 0.8, FalseAlarms: 0.002,
 		AngleSigma: 6e-5, RangeSigma: 150, TaskedFactor: 0.5,
 		TasksPerDay: 400, TaskHorizon: 24 * time.Hour, TruthSeconds: 60,
-		Tracker: tracker.Defaults(),
 	}
 }
 

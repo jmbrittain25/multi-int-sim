@@ -3,32 +3,30 @@
 2,000 generic entities move over the eastern Mediterranean for three days. Radar
 satellites, signals satellites, imaging satellites, an image classifier and the
 entities' own reports observe them. Each measurement is one file, written to an S3
-prefix at the simulated moment it would arrive. A basic tracker reads that prefix and
-writes one file per track point to another. The map shows both, live or afterwards.
+prefix at the simulated moment it would arrive. The basic tracker of
+[multi-int-tracker](https://github.com/jmbrittain25/multi-int-tracker) reads that prefix and writes one file per track point to
+another, and [in-cluster-viz](https://github.com/jmbrittain25/in-cluster-viz) shows both, live or afterwards. When this was
+measured, all three were one repository; the simulator still writes the same files.
 
 **In short**
 
 - All five feeds, the tracker and the map work together over a full 72 hour run: 1.56 million measurements and 1.14 million track points files.
 - An independent audit compared the files with the hidden truth. It shares no code with
   the simulator. It passed 62 of 63 checks.
-- The weakest part is the basic tracker on ground traffic. The weakest part of the data is
-  the size of the location ellipses of fast aircraft in the signals feed.
+- The weakest part of the data is the size of the location ellipses of fast aircraft in the
+  signals feed.
 - Nothing has been run on a Mac. The feeds were checked against theory, textbooks and their
   own truth, never against real sensor data.
-
-![Overview](plots/viewer/overview.jpg)
-The map during a run: all feeds and 1,600 tracks. Thin lines are bearings of signals.
 
 ## Run it
 
 ```sh
-docker compose down                                   # the first prototype uses the same ports
-docker compose -f compose.hifi.yaml up -d --build
+docker compose up -d --build
 ```
 
-Open http://localhost:8080 and choose the dataset `demo`. It starts at 60 times real time.
-The bar at the top changes the pace or pauses. The first signals and images come late, because they
-take minutes to days of simulated time, so set the pace to 300 or more to see them soon.
+It starts at 60 times real time. To watch it on the map, start it from
+[in-cluster-viz](https://github.com/jmbrittain25/in-cluster-viz) instead, where the bar at the top changes the pace or pauses. The first
+signals and images come late, because they take minutes to days of simulated time.
 
 | Setting | Meaning |
 |---|---|
@@ -36,10 +34,9 @@ take minutes to days of simulated time, so set the pace to 300 or more to see th
 | `SPEED=300` | simulated seconds per second; 0 is as fast as possible |
 | `DURATION=24h` | length; the default is 72 h |
 | `SEED=2` | another world; the same seed gives the same files |
-| `TRACKS=fusion` | show the tracks in `runs/<run>/fusion/tracks` in place of the basic tracker's |
 
-To use your own tracker, stop the service `tracker`, read `runs/<run>/in/` and write
-`runs/<run>/out/tracks/`. [FEEDS.md](FEEDS.md) describes the files.
+To use your own tracker, let it read `runs/<run>/in/` and write `runs/<run>/out/tracks/`.
+[FEEDS.md](FEEDS.md) describes the files.
 
 What it needs: about 4 GB of memory in use on Linux, and about 23 GB of disk for a full 72 hour run with tracks. The data
 is only 4 GB, but it is 2.7 million small files. `DURATION=24h` takes a third. At 60 times real time a full run takes 72 minutes.
@@ -124,33 +121,10 @@ The tracker and the map ran on the second run. The two later fixes touch about o
 
 [The audit page](sections/audit.md) lists every check with its expected value.
 
-## The tracker
+## The tracker and the map
 
-It is a sound textbook tracker, not a contender: two motion models for each track, nearest neighbour per dwell, late files put
-in at their own time. Its output carries covariances and the IDs of all measurements used.
-
-| Seed 5, 12 h, not used to tune it | Ground | Sea | Air |
-|---|---|---|---|
-| Objects measured in the last half hour without a track | 41% | 2% | 47% |
-| Median position error near a true state | 83 m | 23 m | 110 m |
-| Truth inside the stated 95% position ellipse | 87% | 92% | 87% |
-| Detections given to a track of another entity's name | 8.8% | 8.0% | 9.1% |
-
-In the full 72 hour run the map's own scores say much the same: 42% of ground, 2.5% of maritime and 46% of air objects without
-a track. In the table's run, 1.8% of tracks have no object near. That figure leaves out tracks whose own ellipse has grown beyond 5 km,
-which are lost rather than false; counted too, it is about 18% (measured on the 72 hour run). Convoys and cars close together swap tracks,
-because the radar returns only every few minutes. [More](sections/tracker.md)
-
-## The map
-
-A click on any mark opens the file itself, read from S3, with a drawing made for its feed.
-
-| | |
-|---|---|
-| ![Radar](plots/viewer/mti.jpg) | ![Signal](plots/viewer/signals.jpg) |
-| ![Image](plots/viewer/imagery.jpg) | ![Classification](plots/viewer/classification.jpg) |
-
-[More](sections/viewer.md)
+Their reports moved with them: [the basic tracker](https://github.com/jmbrittain25/multi-int-tracker/blob/main/docs/tracker/README.md),
+[the fusion](https://github.com/jmbrittain25/multi-int-tracker/blob/main/docs/fusion/REPORT.md) and [the map](https://github.com/jmbrittain25/in-cluster-viz/blob/main/docs/viewer/README.md).
 
 ## Checks of the whole
 

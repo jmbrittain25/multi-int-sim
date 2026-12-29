@@ -13,7 +13,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/class"
+	"github.com/jmbrittain25/multi-int-sim/internal/class"
 )
 
 const c0 = 299792458 // m/s

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/class"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/class"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 var made = sync.OnceValues(func() (*World, error) {

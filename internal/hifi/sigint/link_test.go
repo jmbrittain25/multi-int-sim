@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
 )
 
 func near1(t *testing.T, what string, got, want, tol float64) {

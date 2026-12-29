@@ -14,7 +14,7 @@ import (
 
 	"github.com/akhenakh/sgp4"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 // Elements is one element set for one satellite, stored as an OMM.

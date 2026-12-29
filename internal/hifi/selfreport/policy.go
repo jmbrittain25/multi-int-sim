@@ -3,8 +3,8 @@ package selfreport
 import (
 	"math/rand/v2"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // Systems that entities report through.

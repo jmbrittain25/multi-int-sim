@@ -7,64 +7,19 @@ import (
 	"math"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/selfreport"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
-	"github.com/jmbrittain25/in-cluster-viz/internal/objstore"
+	"github.com/jmbrittain25/multi-int-sim/internal/feed"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/selfreport"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/objstore"
 )
 
-// StateRow is one true state in truth/states. Type is the domain it is in.
-type StateRow struct {
-	Object  string  `parquet:"object,dict"`
-	Kind    string  `parquet:"type,dict"`
-	T       int64   `parquet:"t,timestamp(millisecond),delta"`
-	Lon     float64 `parquet:"lon"`
-	Lat     float64 `parquet:"lat"`
-	Alt     float32 `parquet:"alt"`
-	VE      float32 `parquet:"ve"`
-	VN      float32 `parquet:"vn"`
-	VU      float32 `parquet:"vu"`
-	Heading float32 `parquet:"heading_deg"`
-	Pitch   float32 `parquet:"pitch_deg"`
-	Roll    float32 `parquet:"roll_deg"`
-	Class   string  `parquet:"class,dict"`
-	Phase   string  `parquet:"phase,dict"`
-	Site    string  `parquet:"site,dict"`
-}
-
-// LinkRow says which entity a file in the feeds came from: one row for each
-// entity, or one with no entity for a false alarm.
-type LinkRow struct {
-	ID        string `parquet:"id"`
-	Feed      string `parquet:"feed,dict"`
-	Entity    string `parquet:"entity,dict"`
-	Note      string `parquet:"note,dict"`
-	Collected int64  `parquet:"collected,timestamp(millisecond)"`
-	Available int64  `parquet:"available,timestamp(millisecond)"`
-}
-
-// Entry describes one entity in truth/entities.json.
-type Entry struct {
-	ID       string  `json:"id"`
-	Class    string  `json:"class"`
-	Title    string  `json:"title"`
-	Kind     string  `json:"kind"`
-	Persona  string  `json:"persona"`
-	Name     string  `json:"name"`
-	Callsign string  `json:"callsign"`
-	Address  string  `json:"address"`
-	Length   float64 `json:"length_m"`
-	Width    float64 `json:"width_m"`
-	Height   float64 `json:"height_m"`
-	// Reports is how it reports itself, such as "sometimes AIS" or "never".
-	Reports string `json:"self_reports"`
-}
-
-func catalogue(seed uint64, w *world.World) []Entry {
-	var out []Entry
+func catalogue(seed uint64, w *world.World) []feed.Entry {
+	var out []feed.Entry
 	for _, e := range w.Entities() {
-		out = append(out, Entry{e.ID, e.Class.ID, e.Class.Title, e.Class.Kind.String(), string(e.Persona), e.Name, e.Callsign, e.Address, e.Length, e.Width, e.Height, selfreport.PolicyOf(seed, &e).String()})
+		out = append(out, feed.Entry{ID: e.ID, Class: e.Class.ID, Title: e.Class.Title, Kind: e.Class.Kind.String(), Persona: string(e.Persona), Name: e.Name,
+			Callsign: e.Callsign, Address: e.Address, Length: e.Length, Width: e.Width, Height: e.Height, Reports: selfreport.PolicyOf(seed, &e).String()})
 	}
 	return out
 }
@@ -76,8 +31,8 @@ type truth struct {
 	run   string
 	saved time.Time // everything up to here is in S3 already
 	wall  time.Time
-	st    []StateRow
-	ln    []LinkRow
+	st    []feed.StateRow
+	ln    []feed.LinkRow
 }
 
 func newTruth(s *objstore.Store, run string) *truth {
@@ -115,8 +70,9 @@ func (t *truth) states(w *world.World) {
 		if s.Site >= 0 {
 			site = sites[s.Site].ID
 		}
-		t.st = append(t.st, StateRow{es[i].ID, s.Domain.String(), now.UnixMilli(), s.Lon, s.Lat, float32(s.Alt), float32(s.VE), float32(s.VN), float32(s.VU),
-			float32(math.Mod(s.Heading/geo.Deg+720, 360)), float32(s.Pitch / geo.Deg), float32(s.Roll / geo.Deg), es[i].Class.ID, s.Phase, site})
+		t.st = append(t.st, feed.StateRow{Object: es[i].ID, Kind: s.Domain.String(), T: now.UnixMilli(), Lon: s.Lon, Lat: s.Lat, Alt: float32(s.Alt),
+			VE: float32(s.VE), VN: float32(s.VN), VU: float32(s.VU), Heading: float32(math.Mod(s.Heading/geo.Deg+720, 360)), Pitch: float32(s.Pitch / geo.Deg),
+			Roll: float32(s.Roll / geo.Deg), Class: es[i].Class.ID, Phase: s.Phase, Site: site})
 	}
 }
 
@@ -125,7 +81,7 @@ func (t *truth) states(w *world.World) {
 func (t *truth) links(it hifi.Item) {
 	h := it.Header
 	add := func(e string) {
-		t.ln = append(t.ln, LinkRow{h.ID, h.Feed, e, it.Note, h.Collected.UnixMilli(), h.Available.UnixMilli()})
+		t.ln = append(t.ln, feed.LinkRow{ID: h.ID, Feed: h.Feed, Entity: e, Note: it.Note, Collected: h.Collected.UnixMilli(), Available: h.Available.UnixMilli()})
 	}
 	for _, e := range it.Entities {
 		add(e)
@@ -145,7 +101,7 @@ func (t *truth) save(ctx context.Context, now time.Time, last bool) error {
 		return nil
 	}
 	name := now.UTC().Format("20060102T150405") + ".parquet"
-	states, links := objstore.NewFile[StateRow](), objstore.NewFile[LinkRow]()
+	states, links := objstore.NewFile[feed.StateRow](), objstore.NewFile[feed.LinkRow]()
 	for _, err := range []error{states.Write(t.st), links.Write(t.ln), states.Save(ctx, t.store, t.run+"/truth/states/"+name), links.Save(ctx, t.store, t.run+"/truth/links/"+name)} {
 		if err != nil {
 			return fmt.Errorf("writing the truth: %w", err)

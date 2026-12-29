@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/class"
+	"github.com/jmbrittain25/multi-int-sim/internal/class"
 )
 
 func db(x float64) float64 { return 10 * math.Log10(max(x, 1e-12)) }

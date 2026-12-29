@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/feed"
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/class"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/imagery/geotiff"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/space"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/class"
+	"github.com/jmbrittain25/multi-int-sim/internal/feed"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/imagery/geotiff"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/space"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
 )
 
 // put makes an actor of a class at a place.

@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 // cluster is three receivers 580 km up in a triangle, near 30 E, 33 N, flying

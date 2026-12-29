@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/feed"
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/imagery/geotiff"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/feed"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/imagery/geotiff"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
 )
 
 func apron(side float64, more ...world.Shape) *world.Site {

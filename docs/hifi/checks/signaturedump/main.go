@@ -12,8 +12,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/class"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/signature"
+	"github.com/jmbrittain25/multi-int-sim/internal/class"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/signature"
 )
 
 var dir string

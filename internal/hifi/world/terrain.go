@@ -8,7 +8,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 // The surface covers half a degree more than the region, so that traffic can

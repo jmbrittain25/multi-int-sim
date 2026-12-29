@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // lineUp is where along the runway a take-off run starts, from its near end.

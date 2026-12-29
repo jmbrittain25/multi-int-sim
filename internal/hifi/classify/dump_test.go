@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/imagery"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/imagery"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
 )
 
 // TestDumpObjects writes, for docs/hifi/checks/reports.py, every true object of

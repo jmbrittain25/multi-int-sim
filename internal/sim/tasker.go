@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/basemap"
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/basemap"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // Tasker plans collection regions about a day ahead and now and then moves or

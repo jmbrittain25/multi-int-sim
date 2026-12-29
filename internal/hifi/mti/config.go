@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/space"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/space"
 )
 
 // Config describes the constellation, the radar that every satellite carries

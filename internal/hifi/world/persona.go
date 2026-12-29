@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // Every name, call sign and number here is invented. Numbers have the form of

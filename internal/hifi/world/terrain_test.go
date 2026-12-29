@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 func TestSurface(t *testing.T) {

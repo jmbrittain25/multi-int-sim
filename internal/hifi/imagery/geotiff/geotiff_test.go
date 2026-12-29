@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/feed"
+	"github.com/jmbrittain25/multi-int-sim/internal/feed"
 )
 
 func noise(w, h, bits int) *Image {

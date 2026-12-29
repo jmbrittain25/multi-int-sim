@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/objstore"
+	"github.com/jmbrittain25/multi-int-sim/internal/objstore"
 )
 
 // A run is one simulation. Everything of it lies under one prefix:

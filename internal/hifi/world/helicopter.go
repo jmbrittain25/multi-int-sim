@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // rotor flies a helicopter: straight up to a hover, low over the land, and down

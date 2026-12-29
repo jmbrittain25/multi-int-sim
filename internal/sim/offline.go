@@ -9,13 +9,13 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/objstore"
-	"github.com/jmbrittain25/in-cluster-viz/internal/tracker"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/objstore"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // Offline runs a whole scenario as fast as it can and writes it to S3 in the
-// layout the viz tool loads.
+// layout that recordings have: measurements, truth, orbits, sensors and tasks.
+// Tracks are for a tracker to add.
 func Offline(ctx context.Context, cfg Config, store *objstore.Store, prefix string) error {
 	if cfg.Start.IsZero() {
 		cfg.Start = time.Now().UTC().Truncate(time.Hour).Add(-cfg.Duration)
@@ -45,28 +45,17 @@ func Offline(ctx context.Context, cfg Config, store *objstore.Store, prefix stri
 	// and three on their way. The size keeps that well within the 2 GB that the
 	// Kubernetes job may use, also when a busy machine makes uploads slow.
 	meas := objstore.NewParquet[wire.MeasurementRow](ctx, store, prefix+"/measurements", 1_000_000, 3)
-	tracks := objstore.NewParquet[wire.TrackRow](ctx, store, prefix+"/tracks", 100_000, 2)
 	truth := objstore.NewParquet[wire.TruthRow](ctx, store, prefix+"/truth", 1_000_000, 2)
 
-	// The tracker runs beside the world, a few seconds behind it.
-	type batch struct {
-		ms    []wire.Measurement
-		until int64
-	}
-	work := make(chan batch, 32)
+	// Rows are made and written beside the world.
+	work := make(chan []wire.Measurement, 32)
 	done := make(chan error, 1)
 	go func() {
-		tr := tracker.New(cfg.Tracker)
 		var failed error
-		for b := range work {
-			for _, t := range tr.Process(b.ms, b.until) {
-				if failed == nil {
-					failed = tracks.Write(t.Row())
-				}
-			}
-			rows := make([]wire.MeasurementRow, len(b.ms))
-			for i := range b.ms {
-				rows[i] = b.ms[i].Row()
+		for ms := range work {
+			rows := make([]wire.MeasurementRow, len(ms))
+			for i := range ms {
+				rows[i] = ms[i].Row()
 			}
 			if failed == nil {
 				failed = meas.Write(rows...)
@@ -97,8 +86,7 @@ func Offline(ctx context.Context, cfg Config, store *objstore.Store, prefix stri
 			}
 		}
 		if i < secs {
-			ms := w.Step()
-			work <- batch{ms, w.now * 1000}
+			work <- w.Step()
 		}
 		if ctx.Err() != nil {
 			fail = ctx.Err()
@@ -110,12 +98,12 @@ func Offline(ctx context.Context, cfg Config, store *objstore.Store, prefix stri
 		}
 	}
 	close(work)
-	for _, err := range []error{<-done, meas.Close(), tracks.Close(), truth.Close()} {
+	for _, err := range []error{<-done, meas.Close(), truth.Close()} {
 		if fail == nil {
 			fail = err
 		}
 	}
-	slog.Info("scenario written", "prefix", prefix, "measurements", meas.Rows(), "tracks", tracks.Rows(), "truth", truth.Rows(),
+	slog.Info("scenario written", "prefix", prefix, "measurements", meas.Rows(), "truth", truth.Rows(),
 		"took", time.Since(begun).Round(time.Second))
 	return fail
 }

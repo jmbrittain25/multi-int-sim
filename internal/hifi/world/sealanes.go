@@ -4,7 +4,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 // The sea grid says how far open water reaches around a place. It serves ships

@@ -3,10 +3,10 @@ package imagery
 import (
 	"math"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/signature"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/signature"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // A radar image is made in the radar's own directions: rows run along the

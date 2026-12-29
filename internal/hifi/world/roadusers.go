@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // roadUser is a car, lorry or bus that goes between towns and sites.

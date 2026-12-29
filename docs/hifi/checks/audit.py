@@ -520,7 +520,7 @@ def main():
         out = sys.argv[sys.argv.index('--plots') + 1]
         args.remove(out)
     os.makedirs(out, exist_ok=True)
-    r = Run(root(args[0] if args else '/var/lib/docker/volumes/in-cluster-viz-hifi_s3/_data/viz/runs/full'))
+    r = Run(root(args[0] if args else '/var/lib/docker/volumes/multi-int-sim_s3/_data/viz/runs/full'))
     print('run', r.clock['run'], 'at', r.clock['now'], 'files linked', len(r.l['id']))
     rng = np.random.default_rng(1)
     formats(r, rng); latency(r, out); truth(r); mti(r, rng, out); signals(r, rng); reports(r, rng); imagery(r, out); pictures(r, out); follow(r, out)

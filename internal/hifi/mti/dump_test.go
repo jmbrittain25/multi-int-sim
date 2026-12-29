@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/feed"
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/feed"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // TestDump writes what docs/hifi/checks/mti.py needs beyond the files of a run:

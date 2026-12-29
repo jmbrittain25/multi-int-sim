@@ -3,8 +3,8 @@ package imagery
 import (
 	"math"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/space"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/space"
 )
 
 // frame places pixels on the ground. Local metres are east and north of the

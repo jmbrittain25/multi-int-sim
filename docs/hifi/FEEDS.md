@@ -3,6 +3,7 @@
 The simulator delivers each measurement as one file under an S3 prefix, at the
 simulated moment it would reach a tracker. A tracker watches that prefix and
 writes one file per track point under another. The map reads both.
+The trackers are in [multi-int-tracker](https://github.com/jmbrittain25/multi-int-tracker), the map in [in-cluster-viz](https://github.com/jmbrittain25/in-cluster-viz).
 
 ```
 runs/<name>/
@@ -42,5 +43,6 @@ are degrees, bearings clockwise from true north.
 | `classification` | one object that the automatic classifier found in an image | minutes after the image |
 | `self_reports` | one position that an entity sent itself (AIS, ADS-B, fleet trackers) | minutes to hours |
 
-The exact fields are the Go types in `internal/feed/feed.go`, whose comments say
-what each means.
+The exact fields are the Go types in `internal/feed`, whose comments say what each
+means: `feed.go` for measurements and track points, `truth.go` for the truth,
+`run.go` for the clock.

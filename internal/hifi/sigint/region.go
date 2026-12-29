@@ -3,7 +3,7 @@ package sigint
 import (
 	"math"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 // cone cuts the ellipsoid with a cone of a half-angle in degrees around an axis

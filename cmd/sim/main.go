@@ -1,15 +1,15 @@
-// Command sim stands in for every system around the viz tool.
+// Command sim makes the world, its hidden truth and the data feeds of its sensors.
 //
 //	sim scenario   simulate offline and write the recording to S3
 //	sim world      simulate live: truth, satellites and measurements to Kafka
 //	sim tasker     serve the tasking API
-//	sim tracker    read measurements from Kafka, write tracks back
 //	sim hifi       the high-fidelity simulation: one file per measurement to S3
-//	sim feed-tracker  a basic tracker for those files, one file per track point
+//	sim looks      a catalogue of radar signatures by class, for trackers to learn from
 //	sim load       send plain measurements at a fixed rate, to test limits
 package main
 
 import (
+	"bufio"
 	"context"
 	"flag"
 	"fmt"
@@ -20,17 +20,16 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/feedtracker"
-	"github.com/jmbrittain25/in-cluster-viz/internal/fusion"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/run"
-	"github.com/jmbrittain25/in-cluster-viz/internal/memory"
-	"github.com/jmbrittain25/in-cluster-viz/internal/objstore"
-	"github.com/jmbrittain25/in-cluster-viz/internal/sim"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/looks"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/run"
+	"github.com/jmbrittain25/multi-int-sim/internal/memory"
+	"github.com/jmbrittain25/multi-int-sim/internal/objstore"
+	"github.com/jmbrittain25/multi-int-sim/internal/sim"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: sim scenario|world|tasker|tracker|hifi|feed-tracker|load [flags]")
+		fmt.Fprintln(os.Stderr, "usage: sim scenario|world|tasker|hifi|looks|load [flags]")
 		os.Exit(2)
 	}
 	memory.Respect()
@@ -76,9 +75,6 @@ func main() {
 		addr := fs.String("addr", ":8090", "listen address")
 		fs.Parse(os.Args[2:])
 		err = sim.ServeTasker(ctx, load(*config), *addr)
-	case "tracker":
-		fs.Parse(os.Args[2:])
-		err = sim.LiveTracker(ctx, load(*config), split(*brokers))
 	case "hifi":
 		name := fs.String("run", env("RUN_PREFIX", "runs/demo"), "where in the bucket to write the run")
 		duration := fs.Duration("duration", 0, "length in simulated time (default from the settings, 72h)")
@@ -103,19 +99,13 @@ func main() {
 		if store, err = openStore(ctx); err == nil {
 			err = run.Run(ctx, cfg, store, strings.Trim(*name, "/"), *fresh)
 		}
-	case "feed-tracker":
-		in := fs.String("in", env("FEED_IN_PREFIX", "runs/demo/in"), "prefix to read measurement files from")
-		out := fs.String("out", env("FEED_OUT_PREFIX", "runs/demo/out"), "prefix to write track files to")
-		feeds := fs.String("feeds", env("TRACKER_FEEDS", strings.Join(feedtracker.Feeds, ",")), "feeds to use, comma separated; mti alone with -features none gives a purely kinematic tracker")
-		features := fs.String("features", env("TRACKER_FEATURES", feedtracker.OwnFeatures), "what to compare besides place and speed: own (size and strength), none, or state (class and size estimated for each track, see docs/fusion)")
+	case "looks":
+		perPage := fs.Int("looks", 48, "looks for each class, side, elevation and bandwidth")
+		seed := fs.Uint64("seed", 7, "number that the looks follow from")
 		fs.Parse(os.Args[2:])
-		var store *objstore.Store
-		if store, err = openStore(ctx); err == nil {
-			var f feedtracker.Features
-			if *features == feedtracker.StateFeatures {
-				f = fusion.NewTrackFeatures(fusion.Trained(), fusion.Physics())
-			}
-			err = feedtracker.Run(ctx, store, strings.Trim(*in, "/"), strings.Trim(*out, "/"), split(*feeds), *features, f)
+		w := bufio.NewWriterSize(os.Stdout, 1<<20)
+		if err = looks.Write(ctx, w, *perPage, *seed); err == nil {
+			err = w.Flush()
 		}
 	case "load":
 		rate := fs.Int("rate", 100_000, "measurements a second")

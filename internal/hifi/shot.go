@@ -1,6 +1,6 @@
 package hifi
 
-import "github.com/jmbrittain25/in-cluster-viz/internal/feed"
+import "github.com/jmbrittain25/multi-int-sim/internal/feed"
 
 // Shot is what the imagery system tells the classifier about an image that it
 // took: the description, and what is really in it. The classifier turns this into

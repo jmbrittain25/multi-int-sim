@@ -9,12 +9,12 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/classify"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/imagery"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/mti"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/selfreport"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/sigint"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/classify"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/imagery"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/mti"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/selfreport"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/sigint"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
 )
 
 type Config struct {

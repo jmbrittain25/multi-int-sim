@@ -11,10 +11,10 @@ import (
 
 	"github.com/akhenakh/sgp4"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/basemap"
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/orbit"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/basemap"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/orbit"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // World is the hidden ground truth and the satellites that look at it. It moves

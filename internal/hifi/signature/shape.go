@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 	"sync"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/class"
+	"github.com/jmbrittain25/multi-int-sim/internal/class"
 )
 
 // shape is one arrangement of a class, at nominal size.

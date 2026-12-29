@@ -12,7 +12,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 //go:embed world.bin.gz

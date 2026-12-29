@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 // TestDump writes the true emitters and when each was on, for the checks in

@@ -3,7 +3,7 @@ package sigint
 import (
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/space"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/space"
 )
 
 // What a satellite can say about where an emitter is: the levels of feed.Signal.

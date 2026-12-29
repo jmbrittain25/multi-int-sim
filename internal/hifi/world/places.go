@@ -8,7 +8,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 //go:embed data/places.json.gz

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"math"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
 )
 
 const light = 299792458.0 // m/s

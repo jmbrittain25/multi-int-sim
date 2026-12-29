@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/feed"
+	"github.com/jmbrittain25/multi-int-sim/internal/feed"
 )
 
 // Names of the kinds of emitter, as they stand in emitter_types.

@@ -9,13 +9,13 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/jmbrittain25/in-cluster-viz/internal/feed"
-	"github.com/jmbrittain25/in-cluster-viz/internal/geo"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/signature"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/space"
-	"github.com/jmbrittain25/in-cluster-viz/internal/hifi/world"
-	"github.com/jmbrittain25/in-cluster-viz/internal/wire"
+	"github.com/jmbrittain25/multi-int-sim/internal/feed"
+	"github.com/jmbrittain25/multi-int-sim/internal/geo"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/signature"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/space"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/world"
+	"github.com/jmbrittain25/multi-int-sim/internal/wire"
 )
 
 const (
