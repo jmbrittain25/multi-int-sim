@@ -1,0 +1,40 @@
+# The high-fidelity simulator and an S3 server for its files. Both listen on localhost only.
+#   docker compose up -d --build
+#   RUN=night SPEED=300 DURATION=24h docker compose up -d
+# multi-int-tracker reads the files from here, and in-cluster-viz has a compose file
+# with this simulator, the tracker and the map together.
+name: multi-int-sim
+
+services:
+  # Writes each measurement to runs/<run>/in when it would arrive. Goes on where
+  # it was when started again, and ends when the scenario does.
+  simulator:
+    image: multi-int-sim:dev
+    build: .
+    command: ["sim", "hifi", "-speed", "${SPEED:-60}", "-duration", "${DURATION:-72h}", "-seed", "${SEED:-1}"]
+    environment:
+      S3_ENDPOINT: s3:7070
+      S3_BUCKET: viz
+      AWS_ACCESS_KEY_ID: vizlocal
+      AWS_SECRET_ACCESS_KEY: vizlocal-secret
+      RUN_PREFIX: runs/${RUN:-demo}
+    restart: on-failure
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 2g
+    depends_on:
+      s3: {condition: service_started}
+
+  # Any S3 service works. This one keeps objects as plain files in a volume.
+  s3:
+    image: versity/versitygw:v1.12.0
+    environment:
+      ROOT_ACCESS_KEY: vizlocal
+      ROOT_SECRET_KEY: vizlocal-secret
+    command: ["posix", "/data"]
+    volumes: ["s3:/data"]
+    ports: ["127.0.0.1:7070:7070"]
+    mem_limit: 1500m # it would take all there is to remember where files are, and does not need it
+
+volumes:
+  s3:
