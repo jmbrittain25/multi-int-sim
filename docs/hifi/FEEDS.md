@@ -17,6 +17,9 @@ runs/<name>/
     orbits/<time>.json, sensors/sensors.json       satellites, for the map
   out/
     tracks/<day>/<minute>/<issued>_<id>.json       one track point each
+  fusion/                               what the fusion beside the tracker makes of it all
+    tracks/<day>/<minute>/<issued>_<id>.json       newest state of each entity, as a track point
+    entities/<day>/<minute>/<issued>_<entity>-v<version>.json   every version of every entity
   truth/                                what really happened; a tracker never reads it
     scenario.yaml  entities.json  sites.json
     states/<until>.parquet              true states, once a minute
@@ -46,4 +49,10 @@ are degrees, bearings clockwise from true north.
 
 The exact fields are the Go types in `internal/feed`, whose comments say what each
 means: `feed.go` for measurements and track points, `truth.go` for the truth,
-`run.go` for the clock.
+`run.go` for the clock, `entity.go` for the fusion's entities.
+
+A tracker that changes its mind, as a multiple hypothesis tracker does, says so
+in its points: `withdrawn` lists measurements that earlier points of the track
+gave as sources and that it no longer takes to be of it. The newest point that
+names a measurement says where it belongs. The fusion keeps an ID of its own for
+each entity, which is never renumbered, whatever IDs the tracker gives.
