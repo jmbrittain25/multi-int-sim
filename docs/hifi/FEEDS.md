@@ -56,3 +56,7 @@ in its points: `withdrawn` lists measurements that earlier points of the track
 gave as sources and that it no longer takes to be of it. The newest point that
 names a measurement says where it belongs. The fusion keeps an ID of its own for
 each entity, which is never renumbered, whatever IDs the tracker gives.
+
+Track points and entities whose classes or length come from radar signatures
+name the library of signatures in `library`: its ID, the same for the same
+numbers. Points of different libraries are not comparable.
