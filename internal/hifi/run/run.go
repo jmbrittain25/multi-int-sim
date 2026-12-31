@@ -17,6 +17,7 @@ import (
 	"github.com/jmbrittain25/multi-int-sim/internal/feed"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/classify"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/degrade"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/imagery"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/mti"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/selfreport"
@@ -111,6 +112,21 @@ func Run(ctx context.Context, cfg Config, store *objstore.Store, run string, fre
 	if err != nil {
 		return err
 	}
+	// What makes the feeds worse, if anything is asked for.
+	bad, err := degrade.New(hifi.Env{Seed: cfg.Seed, Start: cfg.Start, End: end, World: w}, cfg.Quality, cfg.Lies)
+	if err != nil {
+		return err
+	}
+	if bad != nil {
+		for _, s := range systems {
+			if im, ok := s.(*imagery.System); ok {
+				im.Alter = bad.Image
+			}
+		}
+		if err := errors.Join(putJSON(ctx, store, run+"/truth/lies.json", bad.Lies()), putJSON(ctx, store, run+"/truth/offsets.json", []feed.SensorOffset{})); err != nil {
+			return err
+		}
+	}
 	var sats []*space.Satellite
 	for _, s := range systems {
 		sats = append(sats, s.Satellites()...)
@@ -167,6 +183,13 @@ func Run(ctx context.Context, cfg Config, store *objstore.Store, run string, fre
 		if !now.Before(end) {
 			break
 		}
+		if bad != nil {
+			if offsets, more := bad.Offsets(); more {
+				if err := putJSON(ctx, store, run+"/truth/offsets.json", offsets); err != nil {
+					return err
+				}
+			}
+		}
 		if time.Since(said) >= time.Second {
 			if err := tell("running", now); err != nil {
 				return err
@@ -200,6 +223,10 @@ func Run(ctx context.Context, cfg Config, store *objstore.Store, run string, fre
 		}
 		for i, items := range found {
 			for _, it := range items {
+				var kept bool
+				if it, kept = bad.Item(it, now); !kept {
+					continue
+				}
 				if it.Header.Available.Before(now) {
 					return fmt.Errorf("%s: %s is available before it is made", systems[i].Name(), it.Header.ID)
 				}

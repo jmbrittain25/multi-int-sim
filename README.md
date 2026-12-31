@@ -38,10 +38,11 @@ go run ./cmd/sim hifi -run runs/demo -duration 6h -speed 0    # as fast as it ca
 | `-speed 300` | `SPEED=300` | simulated seconds per second; 0 is as fast as possible |
 | `-duration 24h` | `DURATION=24h` | length; the default is 72 h |
 | `-seed 2` | `SEED=2` | another world; the same seed gives the same files |
-| `-config file.yaml` | | any other setting; `truth/scenario.yaml` of a run lists them all |
+| `-config file.yaml` | | any other setting, such as worse feeds; `truth/scenario.yaml` of a run lists them all |
 | `-fresh` | | start a run over |
 
 - [FEEDS.md](docs/hifi/FEEDS.md): the files, for whoever reads them.
+- [QUALITY.md](docs/hifi/QUALITY.md): how to make feeds late, lossy, offset or false on purpose.
 - [REPORT.md](docs/hifi/REPORT.md): what is modelled, how it was checked, where it is weak.
 
 `truth/` in each run is for scores only. A tracker must not read it.

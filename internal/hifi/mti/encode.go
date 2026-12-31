@@ -59,6 +59,9 @@ func number(b []byte, v float64, digits int) []byte {
 	return strconv.AppendFloat(b, to(v, digits), 'f', -1, 64)
 }
 
+// Encode writes a detection as the radar does.
+func Encode(d *feed.Detection) []byte { return encode(d) }
+
 // encode writes a detection as encoding/json would, with rounded numbers.
 func encode(d *feed.Detection) []byte {
 	w := writer(make([]byte, 0, 1500+7*len(d.HRR.Profile)))

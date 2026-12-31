@@ -3,6 +3,8 @@ package mti
 import (
 	"errors"
 	"fmt"
+	"strconv"
+	"time"
 
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/space"
 )
@@ -35,6 +37,9 @@ type Config struct {
 	Areas     []Area  `yaml:"areas"`
 
 	Latency Latency `yaml:"latency"`
+
+	// Persistent replaces the satellites for studies of how often to look.
+	Persistent Persistent `yaml:"persistent,omitempty"`
 }
 
 // Radar is a planar array that faces the Earth, long side along the velocity. Its
@@ -128,12 +133,28 @@ func Defaults() Config {
 	}
 }
 
+func itoa(i int) string { return strconv.Itoa(i) }
+
 func (c *Config) check() error {
 	if len(c.Region) > 0 && len(c.Region) < 3 {
 		return errors.New("the region needs at least three corners")
 	}
 	if c.CellDeg <= 0 || c.Radar.Length <= 0 || c.Radar.Height <= 0 || c.Radar.Power <= 0 || c.Radar.Frequency <= 0 {
 		return errors.New("cell size, frequency, antenna size and power must be above zero")
+	}
+	if p := &c.Persistent; p.Every != 0 {
+		if p.Altitude == 0 {
+			p.Altitude = 1000
+		}
+		if p.Grazing == 0 {
+			p.Grazing = 35
+		}
+		if p.Circle == 0 {
+			p.Circle = 30 * time.Minute
+		}
+		if p.Every < time.Second || p.Altitude < 1 || p.Grazing <= 0 || p.Grazing > 80 {
+			return fmt.Errorf("persistent radar: every must be at least a second, altitude_km above 1 and grazing_deg above 0 and at most 80")
+		}
 	}
 	if c.MinGrazing <= 0 || c.MaxGrazing <= c.MinGrazing {
 		return errors.New("grazing limits must be above zero and in order")
