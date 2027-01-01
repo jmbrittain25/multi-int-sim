@@ -110,14 +110,18 @@ func statedType(e *world.Entity, p Policy, r *rand.Rand) string {
 	if p.System == AIS && (r.Float64() < 0.03 || e.Persona == world.Covert) {
 		return "Other"
 	}
-	if e.Class.ID == "helicopter" {
-		return "Rotorcraft (A7)"
-	}
+	return StatedAs(e.Class.ID)
+}
+
+// StatedAs is the kind that an honest transmitter states for a class; empty for
+// classes that have none.
+func StatedAs(class string) string {
 	return map[string]string{
 		"container_ship": "Cargo", "bulk_carrier": "Cargo", "tanker": "Tanker", "ferry": "Passenger", "fishing_boat": "Fishing",
 		"patrol_boat": "Law enforcement", "frigate": "Military operations", "fast_boat": "Pleasure craft",
 		"airliner": "Large (A3)", "widebody": "Heavy (A5)", "turboprop": "Small (A2)", "business_jet": "Small (A2)",
 		"light_aircraft": "Light (A1)", "transport": "Large (A3)", "fighter": "High performance (A6)", "drone": "Unmanned (B6)", "seaplane": "Small (A2)",
-		"pickup": "Light goods vehicle", "box_truck": "Truck", "tractor_trailer": "Truck", "bus": "Bus",
-	}[e.Class.ID]
+		"helicopter": "Rotorcraft (A7)",
+		"pickup":     "Light goods vehicle", "box_truck": "Truck", "tractor_trailer": "Truck", "bus": "Bus",
+	}[class]
 }

@@ -97,6 +97,10 @@ type System struct {
 	images int
 	render chan struct{} // holds one entry for every image being drawn
 	ahead  []pending     // images whose drawing has not begun, in no order
+	// Alter, if set, settles before an image is drawn what happens to it: it may
+	// change when it arrives and by how much its places are wrong (east and
+	// north, metres), or say that it never arrives.
+	Alter func(h *feed.Header, shift *[2]float64) bool
 }
 
 // pending is an image that waits for its delivery.
@@ -198,8 +202,14 @@ func (s *System) take(t *task, emit hifi.Emit) {
 	id := fmt.Sprintf("img-%05d", s.images)
 	shift := [2]float64{s.rnd.NormFloat64() * t.sat.GeoSigma, s.rnd.NormFloat64() * t.sat.GeoSigma}
 	available := t.at.Add(s.delay(t.prio)).Truncate(time.Millisecond)
-	sc := newScene(s.env, t, shift, s.rnd.Uint64())
-	im := sc.describe(feed.Header{ID: id, Feed: feed.Imagery, Collected: t.at, Available: available, Sensor: t.sat.Name}, t)
+	noise := s.rnd.Uint64()
+	h := feed.Header{ID: id, Feed: feed.Imagery, Collected: t.at, Available: available, Sensor: t.sat.Name}
+	if s.Alter != nil && !s.Alter(&h, &shift) {
+		return
+	}
+	available = h.Available
+	sc := newScene(s.env, t, shift, noise)
+	im := sc.describe(h, t)
 	objects, clutter := sc.objects()
 	var seen []string
 	for _, o := range objects {
@@ -225,9 +235,9 @@ func (s *System) take(t *task, emit hifi.Emit) {
 // then the queue and the processing, where urgent images go first. Over all
 // images about one in ten takes under 3 hours and one in a hundred two days.
 func (s *System) delay(priority int) time.Duration {
-	station := 0.2 + 1.3*s.rnd.Float64()                                        // hours: the next pass over a station
-	factor := []float64{0.45, 0.8, 1.05, 1.35, 1.6}[max(1, min(5, priority))-1] // of the queue
-	queue := (s.cfg.Delay.Hours() - 0.9) * factor * math.Exp(0.78*s.rnd.NormFloat64())
+	station := 0.2 + 1.3*s.rnd.Float64()                                                   // hours: the next pass over a station
+	factor := []float64{0.45, 0.8, 1.05, 1.35, 1.6}[max(1, min(5, priority))-1]            // of the queue
+	queue := max(0, s.cfg.Delay.Hours()-0.9) * factor * math.Exp(0.78*s.rnd.NormFloat64()) // a median below the wait for a station is that wait
 	return time.Duration(min(station+queue, 60) * float64(time.Hour))
 }
 

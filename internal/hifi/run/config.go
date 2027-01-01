@@ -10,6 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/classify"
+	"github.com/jmbrittain25/multi-int-sim/internal/hifi/degrade"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/imagery"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/mti"
 	"github.com/jmbrittain25/multi-int-sim/internal/hifi/selfreport"
@@ -33,6 +34,11 @@ type Config struct {
 	Imagery        imagery.Config    `yaml:"imagery"`
 	Classification classify.Config   `yaml:"classification"`
 	SelfReports    selfreport.Config `yaml:"self_reports"`
+
+	// Quality makes the feeds worse and Lies makes reports false, on purpose, to
+	// measure what that does. Both change nothing when left out.
+	Quality degrade.Config `yaml:"quality,omitempty"`
+	Lies    degrade.Lies   `yaml:"lies,omitempty"`
 }
 
 func Defaults() Config {

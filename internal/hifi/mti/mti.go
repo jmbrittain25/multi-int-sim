@@ -61,6 +61,7 @@ type active struct {
 // Dwell is one look at one place.
 type Dwell struct {
 	ID        string
+	Sensor    string // the satellite's name
 	Sat       int
 	Mode      int
 	Mid       time.Time
@@ -92,8 +93,10 @@ func New(env hifi.Env, cfg Config) (*System, error) {
 	}
 	s := &System{env: env, cfg: cfg, rnd: env.Rand("mti")}
 	var err error
-	if s.sats, err = cfg.Constellation.Make(env.Start, catalogue); err != nil {
-		return nil, err
+	if cfg.Persistent.Every == 0 {
+		if s.sats, err = cfg.Constellation.Make(env.Start, catalogue); err != nil {
+			return nil, err
+		}
 	}
 	s.free, s.view = make([]float64, len(s.sats)), make([][]view, len(s.sats))
 	r := &s.cfg.Radar
@@ -135,6 +138,9 @@ func (s *System) Step(ctx context.Context, emit hifi.Emit) error {
 		} else if moves(st) || rotates(s.env.World.Entities()[i].Class.ID, st) {
 			s.active = append(s.active, active{i, st.Pos})
 		}
+	}
+	if s.cfg.Persistent.Every > 0 {
+		return s.persist(ctx, t0, now, states, emit)
 	}
 	// The satellites take turns in choosing first.
 	for k := range s.sats {
@@ -206,10 +212,14 @@ func rotates(class string, st *world.State) bool {
 
 // point aims a satellite at a cell and works out what the beam then does.
 func (s *System) point(sat int, j job, at time.Time) *Dwell {
-	r, c, e := &s.cfg.Radar, &s.cells[j.v.cell], &s.cfg.Errors
 	pos, vel := s.sats[sat].At(at)
-	d := &Dwell{Sat: sat, Mode: j.mode, Mid: at, Lon: c.lon, Lat: c.lat, cellNum: j.v.cell, truth: newFrame(pos, vel)}
-	d.ID = fmt.Sprintf("%s-%s", s.sats[sat].Name, at.Format("20060102T150405.000"))
+	return s.pointFrom(pos, vel, s.sats[sat].Name, sat, j, at)
+}
+
+func (s *System) pointFrom(pos, vel geo.Vec3, name string, sat int, j job, at time.Time) *Dwell {
+	r, c, e := &s.cfg.Radar, &s.cells[j.v.cell], &s.cfg.Errors
+	d := &Dwell{Sensor: name, Sat: sat, Mode: j.mode, Mid: at, Lon: c.lon, Lat: c.lat, cellNum: j.v.cell, truth: newFrame(pos, vel)}
+	d.ID = fmt.Sprintf("%s-%s", name, at.Format("20060102T150405.000"))
 	d.dist, d.u, d.w = d.truth.look(c.pos)
 	sg := c.pos.Sub(pos).Dot(c.up) / -d.dist
 	d.Grazing = math.Asin(sg) / geo.Deg
@@ -516,7 +526,7 @@ func (s *System) emit(d *Dwell, m *measured, emit hifi.Emit) {
 	}
 	delay = min(delay, l.Max) + s.modes[d.Mode].Dwell()/2
 	m.header = feed.Header{ID: fmt.Sprintf("mti-%07d", s.made), Feed: feed.MTI, Collected: d.Mid,
-		Available: d.Mid.Add(time.Duration(delay * float64(time.Second))).Truncate(time.Millisecond), Sensor: s.sats[d.Sat].Name}
+		Available: d.Mid.Add(time.Duration(delay * float64(time.Second))).Truncate(time.Millisecond), Sensor: d.Sensor}
 	m.seed = s.rnd.Uint64()
 	it := hifi.Item{Header: m.header, Ext: "json", Data: m.file, Note: m.note}
 	for _, x := range m.members {

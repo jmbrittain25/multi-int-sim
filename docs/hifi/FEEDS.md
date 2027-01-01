@@ -21,6 +21,7 @@ runs/<name>/
     scenario.yaml  entities.json  sites.json
     states/<until>.parquet              true states, once a minute
     links/<until>.parquet               which entity each file came from
+    lies.json  offsets.json             what was made false on purpose (see QUALITY.md)
   clock.json                            simulated time, about once a second
   control.json                          speed and pause, written by a person
 ```
