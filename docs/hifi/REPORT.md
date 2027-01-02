@@ -77,6 +77,9 @@ Range profile against aspect. Each scatterer draws a sine wave inside the outlin
 94.7% of ground, 96.3% of maritime and 96.3% of air detections lie within their stated 95% ellipsoid (a four hour run). Of 22,243
 detections looked at, one was of something standing still; turning antennas and rotors, which radars do see, are left out. [More](sections/mti.md)
 
+Noise and clutter can be added as detections, from 0.1 to 10 files per true detection (`-noise-ratio`), and each look's RCS and
+profile can be made to differ as real ones do (`-fluctuation harsh`). Both are off by default. [The noise report](NOISE-REPORT.md)
+
 ![Radar errors](plots/mti/errors.png)
 
 ### Signals

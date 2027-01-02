@@ -98,7 +98,10 @@ mti:
 or `sim hifi -noise-ratio 3`. The kinds, where they come from, what their range
 profiles look like and how the truth names them are in
 [sections/noise.md](sections/noise.md). The true detections of a seed do not
-change with the ratio.
+change with the ratio. Independent checks from eight recordings, and how well
+simple classifiers tell each kind from targets, are in
+[sections/noise-checks.md](sections/noise-checks.md); the summary with plots is
+[NOISE-REPORT.md](NOISE-REPORT.md).
 
 
 ## Echoes that do not repeat
