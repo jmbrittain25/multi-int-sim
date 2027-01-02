@@ -83,3 +83,20 @@ Its errors, detection probability and blind speeds are computed as for the
 satellites, but no sensor can do this over a large area. Set `truth_every` to a
 few seconds when the looks are seconds apart. `self_reports`, `signals` and the
 imagery are as usual.
+
+## Noise in the radar feed
+
+The radar can be made to report noise and clutter as detections, as a ratio
+to its true detections, from 0.1 to 10 and beyond:
+
+```yaml
+mti:
+  noise:
+    ratio: 3   # files of noise for each true detection, in each mode
+```
+
+or `sim hifi -noise-ratio 3`. The kinds, where they come from, what their range
+profiles look like and how the truth names them are in
+[sections/noise.md](sections/noise.md). The true detections of a seed do not
+change with the ratio.
+

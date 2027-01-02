@@ -19,6 +19,9 @@ type measured struct {
 	members []member // the strongest first; none for a false alarm
 	note    string
 	seed    uint64
+	noise   *noiseShape // of noise that is not the receiver's
+	added   bool        // noise that the settings ask for, beyond the radar's own
+	drop    bool        // one of the radar's own false alarms that the settings take away
 
 	dist      float64 // true
 	u, w      float64 // as measured
@@ -41,9 +44,15 @@ const rmsAperture = 0.5513 // sqrt(12)/(2π)
 
 // measure draws the errors of one detection.
 func (s *System) measure(d *Dwell, mode *Mode, c *contact, power float64) *measured {
+	return s.measureWith(s.rnd, d, mode, c, power)
+}
+
+// measureWith draws them from a source of its own: noise that the simulator adds
+// on purpose uses one, so that the true detections stay as they were.
+func (s *System) measureWith(rnd *rand.Rand, d *Dwell, mode *Mode, c *contact, power float64) *measured {
 	r, e := &s.cfg.Radar, &s.cfg.Errors
 	wavelength := lightSpeed / r.Frequency
-	n := s.rnd.NormFloat64
+	n := rnd.NormFloat64
 	m := &measured{d: d, sys: s, mode: mode, members: c.members, dist: c.dist,
 		floor: 1 / (c.gain * c.kept), noiseR: n(), noiseG: n()}
 	if len(c.members) > 0 && c.members[0].model == nil {

@@ -81,6 +81,7 @@ func main() {
 		speed := fs.Float64("speed", -1, "simulated seconds per second; 0 is as fast as possible (default from the settings, 60)")
 		seed := fs.Uint64("seed", 0, "number that the scenario follows from (default from the settings, 1)")
 		fresh := fs.Bool("fresh", false, "remove what the run holds and start it over")
+		noise := fs.Float64("noise-ratio", -1, "radar files of noise for each true detection, in each mode, such as 0.1 or 10; 0 keeps only the radar's own (default from the settings, 0)")
 		fs.Parse(os.Args[2:])
 		var cfg run.Config
 		if cfg, err = run.Load(*config); err != nil {
@@ -94,6 +95,9 @@ func main() {
 		}
 		if *speed >= 0 {
 			cfg.Speed = *speed
+		}
+		if *noise >= 0 {
+			cfg.MTI.Noise.Ratio = *noise
 		}
 		var store *objstore.Store
 		if store, err = openStore(ctx); err == nil {
