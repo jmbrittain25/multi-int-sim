@@ -193,9 +193,12 @@ func (m *measured) targetPower(r *rand.Rand, bin, noise float64, intervals int) 
 		// Noise that passed the threshold: one detection cell holds more than its share.
 		ref = float64(size) / 2
 		n := max(1, int(m.mode.Cell/bin))
-		from, sum := (size-n)/2, 0.0
+		// Placed in the chip as a target would be, within two bins of its middle.
+		jitter := r.IntN(5) - 2
+		from, sum := (size-n)/2+jitter, 0.0
+		ref += float64(jitter)
 		n = min(n, size)
-		from = max(0, from)
+		from = max(0, min(size-n, from))
 		for _, v := range power[from : from+n] {
 			sum += v
 		}

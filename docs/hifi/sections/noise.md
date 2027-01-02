@@ -5,9 +5,14 @@ as detections, at a rate that is set as a ratio to the true detections. It is
 for studies of how early a tracker can throw noise away, and of how features of
 the range profile (HRR) and RCS tell noise from targets.
 
-Without settings nothing changes: the radar then delivers only its own false
-alarms, which it has always made (receiver noise over the threshold, breaking
-waves from sea state 4 on), about one file in twenty, most of them in the air mode.
+Without settings the radar delivers only its own false alarms, which it has
+always made (receiver noise over the threshold, breaking waves from sea state 4
+on), about one file in twenty, most of them in the air mode. Two things of
+theirs changed with this work, so that noise gives nothing away but its
+content: the raised cell of receiver noise lies within two bins of the chip's
+middle, as targets do, instead of exactly in it, and the radar's own breaking
+waves have the profile of one (below) instead of plain noise. Every other file
+is as before.
 
 ## Settings
 

@@ -535,6 +535,9 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 		x.angle = x.energy
 		m := s.measure(d, mode, &x, power)
 		m.note = note
+		if note == kindSea {
+			m.noise = &noiseShape{kind: kindSea} // a breaking wave looks like one
+		}
 		if math.Abs(m.rate) >= mode.MinSpeed && math.Abs(m.rate) <= mode.MaxSpeed {
 			s.batch = append(s.batch, m)
 		}
