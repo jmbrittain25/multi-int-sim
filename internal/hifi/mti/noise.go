@@ -41,7 +41,7 @@ var noiseModes = [len(noiseKinds)][3]bool{
 
 // brightness is the mean of the exponential excess over the threshold, in units
 // of the threshold: clutter that passes tends to pass by more than noise.
-var brightness = [len(noiseKinds)]float64{0, 0.8, 1.5, 0.6, 0.8, 2.5}
+var brightness = [len(noiseKinds)]float64{0, 0.8, 1.5, 0.6, 0.8, 3}
 
 // Noise makes the radar report things that are not there, at a rate that is
 // set as a ratio to what is. It changes nothing while Ratio is 0: then only the
@@ -70,7 +70,7 @@ type Noise struct {
 
 func noiseDefaults() Noise {
 	return Noise{
-		Mix:       map[string]float64{kindThermal: 1, kindSea: 1, kindCoast: 1, kindLand: 1, kindRain: 0.5, kindTurbine: 0.5},
+		Mix:       map[string]float64{kindThermal: 1, kindSea: 1, kindCoast: 0.5, kindLand: 1, kindRain: 0.5, kindTurbine: 0.5},
 		Lookalike: 0.05, Fixed: 0.3, Farms: 0.08,
 	}
 }
@@ -245,7 +245,9 @@ func (s *System) noiseWeights(d *Dwell) (w [len(noiseKinds)]float64) {
 		case kindThermal:
 			x = 1
 		case kindSea:
-			x = (1 - c.land) * math.Pow((sea+0.5)/3.5, 3)
+			// Spikes stand out at low grazing angles, where the sea is spiky
+			// (K shape 0.6 at 20 degrees, 11 at 45: Rosenberg and Bocquet 2015).
+			x = (1 - c.land) * math.Pow((sea+0.5)/3.5, 3) * max(0.25, min(3, math.Pow(30/max(d.Grazing, 5), 2)))
 		case kindCoast:
 			x = g.shoreKm / (c.size / 1000) * (1 + sea) / 4
 		case kindLand:
@@ -367,10 +369,14 @@ func (s *System) noiseEvent(d *Dwell, mode *Mode, i int, kind string) *measured 
 	x := contact{u: u, w: w, dist: dist, rate: s.noiseRate(d, mode, kind, p), gain: d.gain * d.beamLoss(du, dw) * math.Pow(d.dist/dist, 4), kept: 1}
 	looks := s.looks[d.Mode]
 	var power float64
+	flash := kind == kindTurbine && r.Float64() < 0.15
 	if kind == kindThermal {
 		power = receivedNoise(r, looks, s.limits[d.Mode])
 	} else {
 		power = s.limits[d.Mode] * (1 + brightness[i]*r.ExpFloat64())
+	}
+	if flash { // a blade square to the line of sight: some 15 dB over the rest
+		power = s.limits[d.Mode] + 30*(power-s.limits[d.Mode]+float64(looks))
 	}
 	x.energy = power - float64(looks)
 	x.angle = x.energy
@@ -385,7 +391,7 @@ func (s *System) noiseEvent(d *Dwell, mode *Mode, i int, kind string) *measured 
 		m.note = kindDiscrete
 	}
 	if kind != kindThermal {
-		m.noise = &noiseShape{kind: shape}
+		m.noise = &noiseShape{kind: shape, flash: flash}
 		if sp != nil {
 			m.noise.seed = sp.seed
 		}
@@ -425,13 +431,30 @@ func (s *System) noiseRate(d *Dwell, mode *Mode, kind string, p geo.Vec3) float6
 	case kindThermal:
 		return (2*r.Float64() - 1) * mode.MaxSpeed
 	case kindSea:
-		// Crests of breaking waves move at some metres a second, more in wind.
-		return sign * (least + math.Abs(r.NormFloat64())*0.7*(1+0.25*d.wind))
+		// Breaking crests move downwind at some 2 to 3.5 m/s, about 0.8 of the
+		// speed of the waves, with a spread of about 1 m/s (Rosenberg 2012, DSTO-TR-2820).
+		lon, lat, _ := geo.FromECEF(p)
+		axes := geo.ENU(lon, lat)
+		w := s.env.World.Weather(lon, lat, d.Mid)
+		speed := math.Hypot(w.WindE, w.WindN)
+		e, n := w.WindE/max(speed, 1e-9), w.WindN/max(speed, 1e-9)
+		if speed < 1 { // no wind to speak of: any way
+			a := 2 * math.Pi * r.Float64()
+			n, e = math.Sincos(a)
+		}
+		crest := 1.5 + 0.2*speed + r.NormFloat64()
+		v := geo.Vec3(axes[0]).Scale(e * crest).Add(geo.Vec3(axes[1]).Scale(n * crest))
+		return v.Dot(unit(p.Sub(d.truth.pos))) + 0.3*r.NormFloat64()
 	case kindCoast:
 		return sign * (least + r.ExpFloat64()*1.5)
 	case kindLand:
-		// Branches in the wind: Billingsley's spectrum falls fast beyond a metre a second.
-		return sign * (least + r.ExpFloat64()*(0.3+0.08*d.wind))
+		// Branches in the wind: Billingsley's spectrum falls by some 25 dB for
+		// each m/s, so hardly anything leaks beyond 2.5 m/s.
+		v := least + r.ExpFloat64()*(0.3+0.08*d.wind)
+		for v > 2.5 && v > least+0.2 {
+			v = least + r.ExpFloat64()*(0.3+0.08*d.wind)
+		}
+		return sign * v
 	case kindRain:
 		// Carried by the wind and falling at about 6 m/s.
 		lon, lat, _ := geo.FromECEF(p)
@@ -439,7 +462,7 @@ func (s *System) noiseRate(d *Dwell, mode *Mode, kind string, p geo.Vec3) float6
 		w := s.env.World.Weather(lon, lat, d.Mid)
 		v := geo.Vec3(axes[0]).Scale(w.WindE).Add(geo.Vec3(axes[1]).Scale(w.WindN)).Sub(geo.Vec3(axes[2]).Scale(6))
 		sight := unit(p.Sub(d.truth.pos))
-		rate := v.Dot(sight) + 1.5*r.NormFloat64()
+		rate := v.Dot(sight) + 3*r.NormFloat64() // drops fall at different speeds
 		if math.Abs(rate) < least {
 			rate = math.Copysign(least+r.ExpFloat64()*0.5, rate)
 		}
@@ -465,8 +488,9 @@ func poissonAny(r *rand.Rand, mean float64) int {
 
 // noiseShape says how a detection of noise looks in range.
 type noiseShape struct {
-	kind string
-	seed uint64 // of a place that stays; 0 for one drawn afresh
+	kind  string
+	seed  uint64 // of a place that stays; 0 for one drawn afresh
+	flash bool   // of a blade square to the line of sight
 }
 
 // point is a bright point of noise: where, in bins, and how strong against the others.
@@ -480,12 +504,13 @@ func (n *noiseShape) draw(form, speckle *rand.Rand, bin float64, mode int) (pts 
 	between := func(lo, hi float64) float64 { return lo + (hi-lo)*form.Float64() }
 	switch n.kind {
 	case kindSea:
+		// A crest some metres long in range: one to five bins of the maritime mode.
 		pts = append(pts, point{0, 1})
-		if form.IntN(2) == 0 {
-			pts = append(pts, point{m(between(0.5, 2.5)), between(0.1, 0.5)})
+		for range form.IntN(3) {
+			pts = append(pts, point{m(between(0.5, 4)), between(0.2, 0.7)})
 		}
 	case kindTurbine:
-		if speckle.Float64() < 0.15 {
+		if n.flash {
 			// A blade flashes when it lies square to the line of sight: it fills
 			// its length in range for a moment.
 			long := int(math.Max(2, m(between(10, 40))))
@@ -616,8 +641,14 @@ func (m *measured) noisePower(r *rand.Rand, bin, noise float64, intervals int) (
 	looks := float64(m.sys.looks[m.d.Mode])
 	a := noise * float64(n) * m.excess / looks / max(best, 1e-12)
 
+	// A breaking wave decorrelates within some milliseconds (Rosenberg 2012), so
+	// each interval sees it anew; other points hold their phase.
+	flicker := m.noise.kind == kindSea
 	field := make([]complex128, size)
 	for _, q := range pts {
+		if flicker {
+			break
+		}
 		c, phase := q.at+shift, 2*math.Pi*r.Float64()
 		s, co := math.Sincos(phase)
 		for k := max(0, int(c)-4); k <= min(size-1, int(c)+5); k++ {
@@ -629,6 +660,15 @@ func (m *measured) noisePower(r *rand.Rand, bin, noise float64, intervals int) (
 	g := math.Sqrt(noise / 2)
 	rho, rest := complex(neighbour, 0), complex(math.Sqrt(1-neighbour*neighbour), 0)
 	for range intervals {
+		if flicker {
+			clear(field)
+			for _, q := range pts {
+				c, z := q.at+shift, complex(r.NormFloat64(), r.NormFloat64())*complex(math.Sqrt(a*q.sigma/2), 0)
+				for k := max(0, int(c)-4); k <= min(size-1, int(c)+5); k++ {
+					field[k] += z * complex(amp(float64(k)-c), 0)
+				}
+			}
+		}
 		last, lastC := complex(r.NormFloat64(), r.NormFloat64()), complex(r.NormFloat64(), r.NormFloat64())
 		for k, f := range field {
 			w := complex(r.NormFloat64(), r.NormFloat64())

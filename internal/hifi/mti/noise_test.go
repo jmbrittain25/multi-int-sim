@@ -151,7 +151,7 @@ func TestNoiseProfiles(t *testing.T) {
 			by[kind] = st
 		}
 		st.n++
-		if first >= 0 && float64(last-first+1)*f.d.HRR.BinSpacing < 3 {
+		if first >= 0 && float64(last-first+1)*f.d.HRR.BinSpacing < 5 {
 			st.short++
 		}
 		if float64(over) > 0.3*float64(len(p)) {

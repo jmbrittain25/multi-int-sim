@@ -18,7 +18,7 @@ mti:
     mix:                # weight of each kind where its conditions are typical
       false_alarm: 1    # receiver noise
       sea_spike: 1      # at sea state 3
-      coast_clutter: 1  # for a coast that crosses the cell
+      coast_clutter: 0.5 # for a coast that crosses the cell
       land_clutter: 1   # for wind of 5 m/s over flat land
       rain_clutter: 0.5 # for 2 mm/h
       wind_turbine: 0.5 # for fifteen turbines that turn
@@ -50,7 +50,7 @@ radar file in eleven is a target.
 | Kind | Modes | Weight of a dwell |
 |---|---|---|
 | `false_alarm` | all | 1 |
-| `sea_spike` | maritime | share of sea × ((sea state + 0.5) / 3.5)³ |
+| `sea_spike` | maritime | share of sea × ((sea state + 0.5) / 3.5)³ × (30° / grazing)², held to 0.25 to 3 |
 | `coast_clutter` | ground, maritime | km of shore in the cell / km across the cell × (1 + sea state) / 4 |
 | `land_clutter` | ground | share of land × (0.4 + 0.12 × wind m/s) × (1 + relief / 300 m) |
 | `rain_clutter` | ground, maritime | (rain / 2 mm/h)^0.7 |
@@ -67,15 +67,16 @@ of targets. What differs is what lies in the bins.
 | Kind | In the profile | Range rate | Strength |
 |---|---|---|---|
 | `false_alarm` | noise only; the detection cell around the middle holds a little more | anything up to the mode's limit | just over the threshold |
-| `sea_spike` | one bright point, sometimes a second within 2.5 m | crest speed, 0.7 (1 + wind/4) m/s beyond the mode's least | 0.8 × threshold more, on average |
+| `sea_spike` | one to three bright points within 4 m, new in each interval | the crest moving downwind at 1.5 + 0.2 wind ± 1 m/s, along the line of sight | 0.8 × threshold more, on average |
 | `coast_clutter` | an even plateau 15 to 100 m long (40 to 250 m in the maritime mode), gently wavy, half of them brighter on one side of an edge | 1.5 m/s beyond the least, on average | 1.5 × more |
-| `land_clutter` | two to five flat patches of 2 to 12 m within 10 to 60 m | (0.3 + 0.08 wind) m/s beyond the least | 0.6 × more |
-| `rain_clutter` | the whole chip raised evenly, with a slight slope | wind along the line of sight plus 6 m/s of fall, ±1.5 m/s | 0.8 × more |
-| `wind_turbine` | one point (85%), or a blade that flashes: 10 to 40 m filled at once | up to 45 m/s in the ground mode, 45 to 90 m/s in the air mode | 2.5 × more |
+| `land_clutter` | two to five flat patches of 2 to 12 m within 10 to 60 m | (0.3 + 0.08 wind) m/s beyond the least, never above 2.5 m/s | 0.6 × more |
+| `rain_clutter` | the whole chip raised evenly, with a slight slope | wind along the line of sight plus 6 m/s of fall, ±3 m/s | 0.8 × more |
+| `wind_turbine` | one point (85%), or a blade that flashes: 10 to 40 m filled at once | up to 45 m/s in the ground mode, 45 to 90 m/s in the air mode | 3 × more; a flash some 15 dB over that |
 | `clutter_discrete` | two to five bright points over 3 to 15 m (8 to 40 m at sea) | as the clutter it replaces | as the clutter it replaces |
 
-Points hold their phase through the dwell; clutter that is spread is drawn
-anew in each of the three intervals, as clutter that moves decorrelates, and is
+Points hold their phase through the dwell, except breaking waves, which
+decorrelate within milliseconds and so are drawn anew in each of the three
+intervals. Clutter that is spread is drawn anew in each interval too, and is
 alike in neighbouring bins as noise is. The strength of the whole is scaled so
 that the brightest detection cell holds what passed the threshold.
 
