@@ -100,3 +100,30 @@ profiles look like and how the truth names them are in
 [sections/noise.md](sections/noise.md). The true detections of a seed do not
 change with the ratio.
 
+
+## Echoes that do not repeat
+
+Left as it is, the radar gives the same RCS and range profile whenever it sees
+an entity at the same aspect, from any satellite and on any day. The
+fluctuation block makes each look differ as real ones do: small turns of the
+body, vibration, flickering parts, bounces off the ground or sea, walls and
+waves in the way, loads that come and go, and a gain error for each satellite.
+
+```yaml
+mti:
+  fluctuation:
+    preset: harsh            # all of the below; any setting given replaces the preset's
+    attitude_deg: {ground: 1, maritime: 1, air: 0.5}
+    vibration_mm: {ground: 1, maritime: 2, air: 0.5}
+    flicker_db: 3
+    multipath: {enabled: true, road_roughness_m: 0.003, off_road_roughness_m: 0.03, diffuse: 0.2}
+    obscuration: {chance: 0.3, height_m: 1.5, distance_m: 5, width_m: 6, loss_db: 15, waves: 1}
+    load: {every: 12h, level_db: 3, share: 0.25}
+    calibration_db: 1.5
+```
+
+or `sim hifi -fluctuation harsh`, or `FLUCTUATION=harsh` with `docker compose`.
+Off, the files are the same as without it. With harsh the same look differs by
+about 2.5 dB of RCS, another satellite at the same aspect by 3.6 dB, the next
+day by 5 dB; about 4% fewer targets are detected. What each effect does, why
+these values and the checks are in [sections/fluctuation.md](sections/fluctuation.md).

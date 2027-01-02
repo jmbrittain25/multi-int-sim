@@ -55,6 +55,9 @@ airfield or ground site are due 1.5 times as often. All of this is in `Config`.
    do not say which is which; `truth/links` notes `false_alarm`, `sea_spike` and
    `rotating_part`. More noise, of more kinds, can be asked for as a ratio to
    true detections: see [noise.md](noise.md).
+9. **Fluctuation.** Off by default, the same aspect gives the same RCS and
+   profile. The fluctuation block makes each look differ as real echoes do:
+   see [fluctuation.md](fluctuation.md).
 
 ## Checks
 
