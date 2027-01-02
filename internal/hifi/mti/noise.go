@@ -99,12 +99,13 @@ func (n *Noise) check() error {
 
 // noisePrior is what a dwell of each mode holds in a run with the default
 // settings, from the first six hours of seed 1: true detections, the radar's own
-// false alarms and the sum of the weights of the kinds. It stands for the run
-// until the run itself has said enough.
+// false alarms that pass the test of elevation, the sum of the weights of the
+// kinds and the share of drawn noise that is made. It stands for the run until
+// the run itself has said enough.
 var noisePrior = [3]struct{ real, own, weight, made float64 }{
-	{0.66, 0.0056, 3.3, 0.75},
-	{0.84, 0.0030, 3.4, 0.83},
-	{0.050, 0.020, 1.02, 0.88},
+	{0.66, 0.0048, 3.3, 0.75},
+	{0.84, 0.0025, 3.4, 0.83},
+	{0.050, 0.0174, 1.02, 0.93},
 }
 
 // priorDwells is how many dwells the prior counts as.
@@ -113,6 +114,7 @@ const priorDwells = 300
 // tally keeps what one mode has delivered so far.
 type tally struct {
 	dwells, real, own, weight, tried, made float64
+	kept                                   float64 // of own, after thinning
 }
 
 // spot is a place of clutter that stays where it is.
@@ -292,8 +294,12 @@ func (s *System) addNoise(d *Dwell, mode *Mode, real, own int) (out []*measured,
 	// The averages so far lag when traffic grows or falls in the course of a
 	// day, so what the run still owes, or has made too much of, is paid back
 	// over the next dwells.
-	owed := s.cfg.Noise.Ratio*t.real - keep*t.own - t.made
-	k *= max(0.25, min(4, 1+owed/max(20, 0.05*s.cfg.Noise.Ratio*t.real)))
+	owed := s.cfg.Noise.Ratio*t.real - t.kept - t.made
+	pay := max(0.25, min(4, 1+owed/max(20, 0.05*s.cfg.Noise.Ratio*t.real)))
+	k *= pay
+	if keep < 1 { // all from the radar's own: keep more or fewer of them
+		keep = min(1, keep*pay)
+	}
 	for i, kind := range noiseKinds {
 		for range poissonAny(s.nrnd, k*w[i]) {
 			t.tried++
@@ -594,6 +600,19 @@ func (n *noiseShape) draw(form, speckle *rand.Rand, bin float64, mode int) (pts 
 // noisePower makes the averaged power of the profile of noise, in m² of one bin
 // of one interval, and where its middle lies. noise is the level of the
 // receiver in those units.
+// nearScale is how far, in bins, the bright part of a target lies nearer than
+// the middle of its chip: the chip is centred on all of the entity, and its far
+// parts lie in the shadow of the near ones or face away. Measured from targets
+// of the 6 h recordings: a gamma of shape 2 fits the median and quartiles of
+// each mode (5, 6 and 4.5 bins), though the ground mode's longest tail is longer.
+var nearScale = [3]float64{3.0, 3.6, 2.7}
+
+// nearer draws that distance for noise, so that where its bright part lies in
+// the chip tells nothing.
+func nearer(r *rand.Rand, mode int) int {
+	return int(math.Round(nearScale[mode] * (r.ExpFloat64() + r.ExpFloat64())))
+}
+
 func (m *measured) noisePower(r *rand.Rand, bin, noise float64, intervals int) (power []float64, ref float64) {
 	form := r
 	if m.noise.seed != 0 {
@@ -614,7 +633,8 @@ func (m *measured) noisePower(r *rand.Rand, bin, noise float64, intervals int) (
 		}
 		span = float64(size)
 	}
-	shift := math.Round((float64(size)-span)/2) + float64(r.IntN(5)-2)
+	middle := math.Round((float64(size) - span) / 2)
+	shift := max(min(middle, 2), middle+float64(r.IntN(5)-2-nearer(r, m.d.Mode)))
 	if m.noise.kind == kindRain {
 		shift = 0
 	}

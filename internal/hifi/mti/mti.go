@@ -328,18 +328,24 @@ func (s *System) detect(d *Dwell, states []world.State, now time.Time, emit hifi
 	// that false alarms come last.
 	s.rnd.Shuffle(len(s.batch), func(i, j int) { s.batch[i], s.batch[j] = s.batch[j], s.batch[i] })
 	if s.cfg.Noise.Ratio > 0 {
-		real := 0
+		real, own := 0, 0
 		for _, m := range s.batch {
-			if m.members != nil {
+			switch {
+			case m.members != nil:
 				real++
+			case !m.drop:
+				own++
 			}
 		}
-		added, keep := s.addNoise(d, mode, real, len(s.batch)-real)
+		added, keep := s.addNoise(d, mode, real, own)
 		// Below the radar's own rate, some of its own false alarms go, as with a
 		// higher threshold. They still draw what they would, so that the rest
 		// stays the same.
 		for _, m := range s.batch {
 			m.drop = m.drop || m.members == nil && s.nrnd.Float64() >= keep
+			if m.members == nil && !m.drop {
+				s.tally[d.Mode].kept++
+			}
 		}
 		// Added noise goes among the rest at places of its own drawing.
 		for _, m := range added {
@@ -558,6 +564,11 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 		if note == "sea_spike" && !world.IsWater(lonLat(p)) {
 			return
 		}
+		if note == kindSea {
+			// A breaking wave moves with its crest, as the added ones do. The
+			// draw above stays, so the targets' draws stay as they were.
+			rate = s.noiseRate(d, mode, kindSea, p)
+		}
 		x := contact{u: u, w: w, rate: rate, gain: d.gain * d.beamLoss(u-d.u, w-d.w), kept: 1}
 		x.dist, _, _ = d.truth.look(p)
 		x.energy = power - float64(s.looks[d.Mode])
@@ -567,9 +578,19 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 		if note == kindSea {
 			m.noise = &noiseShape{kind: kindSea} // a breaking wave looks like one
 		}
-		if math.Abs(m.rate) >= mode.MinSpeed && math.Abs(m.rate) <= mode.MaxSpeed {
+		fits := math.Abs(m.rate) >= mode.MinSpeed && math.Abs(m.rate) <= mode.MaxSpeed
+		if fits {
 			// The test of elevation that targets pass, for noise too.
 			m.drop = s.gated(s.nrnd, d, above(p), x.slack, m.rate)
+		}
+		switch {
+		case fits:
+			s.batch = append(s.batch, m)
+		case note == kindSea:
+			// Its rate comes from the noise's own source, so whether it fits
+			// may change with the ratio. It stays in the batch, dropped, so the
+			// targets' draws stay the same.
+			m.drop = true
 			s.batch = append(s.batch, m)
 		}
 	}
