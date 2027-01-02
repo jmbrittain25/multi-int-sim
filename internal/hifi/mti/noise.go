@@ -289,6 +289,11 @@ func (s *System) addNoise(d *Dwell, mode *Mode, real, own int) (out []*measured,
 		keep = wanted / has
 	}
 	k := max(0, wanted-keep*has) / (t.weight + priorDwells*p.weight) * (t.tried + priorDwells) / (t.made + priorDwells*p.made)
+	// The averages so far lag when traffic grows or falls in the course of a
+	// day, so what the run still owes, or has made too much of, is paid back
+	// over the next dwells.
+	owed := s.cfg.Noise.Ratio*t.real - keep*t.own - t.made
+	k *= max(0.25, min(4, 1+owed/max(20, 0.05*s.cfg.Noise.Ratio*t.real)))
 	for i, kind := range noiseKinds {
 		for range poissonAny(s.nrnd, k*w[i]) {
 			t.tried++

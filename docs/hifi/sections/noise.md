@@ -38,9 +38,11 @@ radar file in eleven is a target.
 
 - **The ratio holds in each mode** (ground, maritime, air). The simulator keeps
   count of true detections and of noise in each mode as the run goes, and draws
-  noise for each dwell so that the two stay in the ratio. The first minutes lean
-  on counts of a run of seed 1. Over half an hour the ratio is within about 5%
-  of the setting in every mode, and within 10% over two hours at 10.
+  noise for each dwell so that the two stay in the ratio. What the run still
+  owes, or has made too much of, is paid back over the next dwells, so the
+  ratio holds when traffic grows or falls with the hour. The first minutes
+  lean on counts of a run of seed 1. Over half an hour the ratio is within 3%
+  of the setting in every mode.
 - **The radar's own false alarms count towards it.** Where they alone are more
   than the ratio asks for (the air mode makes one for every three aircraft), some
   are left out, as a higher threshold would.
