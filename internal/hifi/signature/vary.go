@@ -154,9 +154,10 @@ func (m *Model) seeVaried(l Look, w *workspace) {
 			return sigma * (0.6 + 0.8*float64(h&1023)/1023), 2 * math.Pi * unit(h)
 		}
 		seen := view.of(i)
+		var pu vec          // where the part is seen from the radar
+		var au, pha float64 // its √m² and own phase that way
 		if seen > 0 {
-			sigma, sign, at := q.echo(&s)
-			if sigma >= 1e-9 {
+			if sigma, sign, at := q.echo(&s); sigma >= 1e-9 {
 				sigma, phase := own(sigma, sign)
 				e := echo{phase: phase + jitter}
 				e.p = vec{at[0] * m.scale[0], at[1] * m.scale[1], at[2] * m.scale[2]}
@@ -165,6 +166,7 @@ func (m *Model) seeVaried(l Look, w *workspace) {
 				e.near = s.u.dot(e.p)
 				direct += e.amp * e.amp
 				w.echoes = append(w.echoes, e)
+				pu, au, pha = e.p, math.Sqrt(sigma), phase
 			}
 		}
 		if !g.images || q.kind == plate || q.kind == dihedral {
@@ -174,45 +176,47 @@ func (m *Model) seeVaried(l Look, w *workspace) {
 		if down == 0 {
 			continue
 		}
-		// The diffuse share of both bounces comes from the same patch.
-		z := complex(gauss(mix(r+5)), gauss(mix(r+6))) * complex(math.Sqrt(0.5), 0)
-		send, back := g.send+z*complex(g.sendRms, 0), g.back+z*complex(g.backRms, 0)
-		add := func(sc *scene, bounces int) {
-			sigma, sign, at := q.echo(sc)
-			if sigma < 1e-9 {
-				return
-			}
-			sigma, phase := own(sigma, sign)
-			p := vec{at[0] * m.scale[0], at[1] * m.scale[1], at[2] * m.scale[2]}
-			high := g.n.dot(p) - g.floor*g.n[2]
-			if high <= 0 {
-				return
-			}
-			// Where the bounce meets the surface, towards the radar.
-			foot := p.plus(-high, g.n).plus(high/g.tan, g.horizontal)
-			var c complex128
-			var a float64
-			if bounces == 1 {
-				// Out by the surface and back straight, or the other way round.
-				c = send + back
-				t := g.through(v, p, r) * g.through(v, foot, r)
-				a = math.Sqrt(seen*down*sigma) * t
-			} else {
-				c = send * back
-				t := g.through(v, foot, r)
-				a = down * math.Sqrt(sigma) * t * t
-			}
-			e := echo{p: p.plus(-float64(bounces)*high, g.n), phase: phase + jitter + cmplx.Phase(c), amp: a * amp * cmplx.Abs(c)}
+		image := func(p vec, c complex128, t float64) {
+			e := echo{p: p, phase: jitter + cmplx.Phase(c), amp: amp * cmplx.Abs(c) * t}
 			e.near = s.u.dot(e.p)
 			if e.amp > 0 {
 				images += e.amp * e.amp
 				w.echoes = append(w.echoes, e)
 			}
 		}
-		if q.kind != trihedral { // a corner sends back the way it was lit
-			add(&g.bisector, 1)
+		// The diffuse share of both bounces comes from the same patch.
+		z := complex(gauss(mix(r+5)), gauss(mix(r+6))) * complex(math.Sqrt(0.5), 0)
+		rs, rb := z*complex(g.sendRms, 0), z*complex(g.backRms, 0)
+		// The mirror image, lit and seen from below the surface.
+		am := 0.0
+		if sigma, sign, at := q.echo(&g.mirror); sigma >= 1e-9 {
+			sigma, phase := own(sigma, sign)
+			am = math.Sqrt(sigma)
+			p := vec{at[0] * m.scale[0], at[1] * m.scale[1], at[2] * m.scale[2]}
+			if high := g.n.dot(p) - g.floor*g.n[2]; high > 0 {
+				t := g.through(v, p.plus(-high, g.n).plus(high/g.tan, g.horizontal), r)
+				image(p.plus(-2*high, g.n), (g.send+rs)*(g.back+rb)*cmplx.Rect(down*am, phase), t*t)
+			}
 		}
-		add(&g.mirror, 2)
+		if q.kind == trihedral || au == 0 {
+			continue // a corner sends back the way it was lit
+		}
+		// Out by the surface and back straight, or the other way round. The bounce
+		// off the smooth part is a bistatic look, much like one along the ground
+		// at the frequency times the cosine of half the angle between (Kell
+		// 1965), which keeps the flash of a pole on a road. The rough part comes
+		// from many directions at once, so it gets no such flash: the part's
+		// strength is the mean of the direct look and the mirror image.
+		p, c := pu, cmplx.Rect(math.Sqrt(au*am), pha)*(rs+rb)
+		if sigma, sign, at := q.echo(&g.bisector); sigma >= 1e-9 && (g.send != 0 || g.back != 0) {
+			sigma, phase := own(sigma, sign)
+			p = vec{at[0] * m.scale[0], at[1] * m.scale[1], at[2] * m.scale[2]}
+			c += cmplx.Rect(math.Sqrt(sigma), phase) * (g.send + g.back)
+		}
+		if high := g.n.dot(p) - g.floor*g.n[2]; high > 0 {
+			t := g.through(v, p, r) * g.through(v, p.plus(-high, g.n).plus(high/g.tan, g.horizontal), r)
+			image(p.plus(-high, g.n), c*complex(math.Sqrt(seen*down), 0), t)
+		}
 	}
 	// The levels of the classes were set to what is measured on real ground and
 	// sea, where these bounces are part of it: the mirror images move power
