@@ -4,3 +4,4 @@
 *.prof
 .env
 __pycache__/
+/.cache/

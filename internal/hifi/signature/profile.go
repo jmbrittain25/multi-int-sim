@@ -42,6 +42,10 @@ var work = sync.Pool{New: func() any { return &workspace{} }}
 
 // see lists the parts that are visible in a look.
 func (m *Model) see(l Look, w *workspace) {
+	if m.vary != nil {
+		m.seeVaried(l, w)
+		return
+	}
 	s := newScene(l)
 	w.echoes = w.echoes[:0]
 	view := m.shape.view(l.Az, l.El)
@@ -142,6 +146,7 @@ func (m *Model) measure(l Look, win windowFunc, w *workspace) (float64, Profile)
 	}
 	bin := c0 / (2 * l.Bandwidth) / oversample
 	near, far := m.span(l)
+	far -= m.deeper(l)
 	first := int(math.Floor(-near/bin)) - spare
 	last := int(math.Ceil(-far/bin)) + spare
 	pl := planFor(last - first + 1)

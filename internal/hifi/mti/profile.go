@@ -48,82 +48,14 @@ func (m *measured) profile(r *rand.Rand) profiled {
 	bin, gain := res/oversample, oversample*windowENBW
 	noise := m.floor * windowENBW * float64(intervals) // m² in one bin of one interval
 
-	// Where each member's own bins lie, counted from the reference point of the
-	// first one.
-	type part struct {
-		sigma []float64
-		first int
+	var power []float64
+	var ref float64
+	if m.noise != nil {
+		power, ref = m.noisePower(r, bin, noise, intervals)
+	} else {
+		power, ref = m.targetPower(r, bin, noise, intervals)
 	}
-	var parts []part
-	lo, hi := 0, 0
-	ref0 := 0.0
-	for i, x := range m.members {
-		var sigma []float64
-		ref := 0.0
-		if x.model == nil {
-			sigma, ref = pointResponse(x.rcs)
-		} else {
-			p := x.model.Profile(x.look, window)
-			sigma, ref = p.Sigma, p.Ref
-		}
-		if i == 0 {
-			ref0 = ref
-		}
-		first := int(math.Round((x.dist-m.dist)/bin - ref + ref0))
-		parts = append(parts, part{sigma, first})
-		lo, hi = min(lo, first), max(hi, first+len(sigma))
-	}
-	// A chip that holds it all, a little off centre as a detector would place it.
-	size := leastBins
-	for size < hi-lo && size < mostBins {
-		size += 64
-	}
-	shift := (size-(hi-lo))/2 - lo
-	if m.members != nil && size > hi-lo {
-		shift += r.IntN(5) - 2
-	}
-	field := make([]complex128, size) // √m², summed over members
-	for j, p := range parts {
-		for i, v := range p.sigma {
-			if k := p.first + i + shift; k >= 0 && k < size {
-				phase := 0.0
-				if j > 0 { // where two overlap, they meet with any phase
-					phase = 2 * math.Pi * r.Float64()
-				}
-				field[k] += cmplx.Rect(math.Sqrt(v), phase)
-			}
-		}
-	}
-	power := make([]float64, size)
-	g := math.Sqrt(noise / 2)
-	for range intervals {
-		last := complex(r.NormFloat64(), r.NormFloat64())
-		for i, f := range field {
-			// Bins lie closer than the resolution, so noise in neighbours is alike.
-			w := complex(r.NormFloat64(), r.NormFloat64())
-			n := complex(neighbour, 0)*last + complex(math.Sqrt(1-neighbour*neighbour), 0)*w
-			last = n
-			f += complex(g, 0) * n
-			power[i] += (real(f)*real(f) + imag(f)*imag(f)) / float64(intervals)
-		}
-	}
-	ref := ref0 + float64(shift)
-	if m.members == nil {
-		// Noise that passed the threshold: one detection cell holds more than its share.
-		ref = float64(size) / 2
-		n := max(1, int(m.mode.Cell/bin))
-		from, sum := (size-n)/2, 0.0
-		n = min(n, size)
-		from = max(0, from)
-		for _, v := range power[from : from+n] {
-			sum += v
-		}
-		looks := float64(m.sys.looks[m.d.Mode])
-		k := noise * float64(n) * (m.excess + looks) / looks / sum
-		for i := from; i < from+n; i++ {
-			power[i] *= k
-		}
-	}
+	size := len(power)
 
 	o := profiled{}
 	o.Bandwidth, o.Resolution, o.BinSpacing, o.Window, o.Noise = m.mode.Bandwidth, res*windowWidth, bin, window, db(noise)
@@ -191,4 +123,91 @@ func extent(p []float64, noise float64, intervals, gap int) (first, last int) {
 		}
 	}
 	return first, last
+}
+
+// targetPower makes the averaged power of the profile of what the dwell holds
+// of entities, or of receiver noise alone, in m² of one bin of one interval, and
+// the bin of the first member's reference point.
+func (m *measured) targetPower(r *rand.Rand, bin, noise float64, intervals int) (power []float64, ref float64) {
+	// Where each member's own bins lie, counted from the reference point of the
+	// first one.
+	type part struct {
+		sigma []float64
+		first int
+	}
+	var parts []part
+	lo, hi := 0, 0
+	ref0 := 0.0
+	for i, x := range m.members {
+		var sigma []float64
+		ref := 0.0
+		if x.model == nil {
+			sigma, ref = pointResponse(x.rcs)
+		} else {
+			p := x.model.Profile(x.look, window)
+			sigma, ref = p.Sigma, p.Ref
+		}
+		if i == 0 {
+			ref0 = ref
+		}
+		first := int(math.Round((x.dist-m.dist)/bin - ref + ref0))
+		parts = append(parts, part{sigma, first})
+		lo, hi = min(lo, first), max(hi, first+len(sigma))
+	}
+	// A chip that holds it all, a little off centre as a detector would place it.
+	size := leastBins
+	for size < hi-lo && size < mostBins {
+		size += 64
+	}
+	shift := (size-(hi-lo))/2 - lo
+	if m.members != nil && size > hi-lo {
+		shift += r.IntN(5) - 2
+	}
+	field := make([]complex128, size) // √m², summed over members
+	for j, p := range parts {
+		for i, v := range p.sigma {
+			if k := p.first + i + shift; k >= 0 && k < size {
+				phase := 0.0
+				if j > 0 { // where two overlap, they meet with any phase
+					phase = 2 * math.Pi * r.Float64()
+				}
+				field[k] += cmplx.Rect(math.Sqrt(v), phase)
+			}
+		}
+	}
+	power = make([]float64, size)
+	g := math.Sqrt(noise / 2)
+	for range intervals {
+		last := complex(r.NormFloat64(), r.NormFloat64())
+		for i, f := range field {
+			// Bins lie closer than the resolution, so noise in neighbours is alike.
+			w := complex(r.NormFloat64(), r.NormFloat64())
+			n := complex(neighbour, 0)*last + complex(math.Sqrt(1-neighbour*neighbour), 0)*w
+			last = n
+			f += complex(g, 0) * n
+			power[i] += (real(f)*real(f) + imag(f)*imag(f)) / float64(intervals)
+		}
+	}
+	ref = ref0 + float64(shift)
+	if m.members == nil {
+		// Noise that passed the threshold: one detection cell holds more than its share.
+		ref = float64(size) / 2
+		n := max(1, int(m.mode.Cell/bin))
+		// Placed in the chip as a target would be: some bins nearer than its
+		// middle, as the bright part of a target lies.
+		jitter := r.IntN(5) - 2 - nearer(r, m.d.Mode)
+		from, sum := (size-n)/2+jitter, 0.0
+		ref += float64(jitter)
+		n = min(n, size)
+		from = max(0, min(size-n, from))
+		for _, v := range power[from : from+n] {
+			sum += v
+		}
+		looks := float64(m.sys.looks[m.d.Mode])
+		k := noise * float64(n) * (m.excess + looks) / looks / sum
+		for i := from; i < from+n; i++ {
+			power[i] *= k
+		}
+	}
+	return power, ref
 }

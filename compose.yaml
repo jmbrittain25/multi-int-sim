@@ -1,6 +1,8 @@
 # The high-fidelity simulator and an S3 server for its files. Both listen on localhost only.
 #   docker compose up -d --build
 #   RUN=night SPEED=300 DURATION=24h docker compose up -d
+#   NOISE=3 adds three files of radar noise for each true detection (docs/hifi/sections/noise.md)
+#   FLUCTUATION=harsh makes RCS and profiles change from look to look (docs/hifi/sections/fluctuation.md)
 # multi-int-tracker reads the files from here, and in-cluster-viz has a compose file
 # with this simulator, the tracker and the map together.
 name: multi-int-sim
@@ -11,7 +13,7 @@ services:
   simulator:
     image: multi-int-sim:dev
     build: .
-    command: ["sim", "hifi", "-speed", "${SPEED:-60}", "-duration", "${DURATION:-72h}", "-seed", "${SEED:-1}"]
+    command: ["sim", "hifi", "-speed", "${SPEED:-60}", "-duration", "${DURATION:-72h}", "-seed", "${SEED:-1}", "-noise-ratio", "${NOISE:--1}", "-fluctuation", "${FLUCTUATION:-}"]
     environment:
       S3_ENDPOINT: s3:7070
       S3_BUCKET: viz

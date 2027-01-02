@@ -41,7 +41,15 @@ type System struct {
 	enough     [3]float64 // m² that a dwell should be able to see, over the energy that takes
 	models     []*signature.Model
 	rnd        *rand.Rand
+	fluct      *fluctuation // nil unless Config.Fluctuation asks for it
 	made       int
+
+	// Noise added on purpose draws from a source of its own, so that the true
+	// detections of a seed stay what they are at any ratio.
+	nrnd      *rand.Rand
+	noiseSeed uint64 // of the places of each cell that stay
+	geo       []*cellGeo
+	tally     [3]tally
 	// OnDwell, if set, is told of every dwell. Checks use it.
 	OnDwell func(*Dwell)
 
@@ -98,6 +106,9 @@ func New(env hifi.Env, cfg Config) (*System, error) {
 			return nil, err
 		}
 	}
+	if s.fluct, err = newFluctuation(env, cfg.Fluctuation, len(s.sats)); err != nil {
+		return nil, err
+	}
 	s.free, s.view = make([]float64, len(s.sats)), make([][]view, len(s.sats))
 	r := &s.cfg.Radar
 	s.wavelength = lightSpeed / r.Frequency
@@ -115,6 +126,8 @@ func New(env hifi.Env, cfg Config) (*System, error) {
 		s.models = append(s.models, signature.For(e.Class.ID, uint64(e.Num)))
 	}
 	s.cells = makeCells(env, &s.cfg)
+	s.nrnd, s.geo = env.Rand("mti noise"), make([]*cellGeo, len(s.cells))
+	s.noiseSeed = env.Rand("mti noise places").Uint64()
 	for _, c := range s.cells {
 		s.centre = s.centre.Add(c.pos.Scale(1 / float64(len(s.cells))))
 	}
@@ -314,8 +327,40 @@ func (s *System) detect(d *Dwell, states []world.State, now time.Time, emit hifi
 	// Numbered in the order of the entities, IDs would tell which is which and
 	// that false alarms come last.
 	s.rnd.Shuffle(len(s.batch), func(i, j int) { s.batch[i], s.batch[j] = s.batch[j], s.batch[i] })
+	if s.cfg.Noise.Ratio > 0 {
+		real, own := 0, 0
+		for _, m := range s.batch {
+			switch {
+			case m.members != nil:
+				real++
+			case !m.drop:
+				own++
+			}
+		}
+		added, keep := s.addNoise(d, mode, real, own)
+		// Below the radar's own rate, some of its own false alarms go, as with a
+		// higher threshold. They still draw what they would, so that the rest
+		// stays the same.
+		for _, m := range s.batch {
+			m.drop = m.drop || m.members == nil && s.nrnd.Float64() >= keep
+			if m.members == nil && !m.drop {
+				s.tally[d.Mode].kept++
+			}
+		}
+		// Added noise goes among the rest at places of its own drawing.
+		for _, m := range added {
+			k := s.nrnd.IntN(len(s.batch) + 1)
+			s.batch = append(s.batch, nil)
+			copy(s.batch[k+1:], s.batch[k:])
+			s.batch[k] = m
+		}
+	}
 	for _, m := range s.batch {
-		s.emit(d, m, emit)
+		if m.added {
+			s.emitWith(s.nrnd, d, m, emit)
+		} else {
+			s.emitWith(s.rnd, d, m, emit)
+		}
 	}
 	s.batch = s.batch[:0]
 }
@@ -348,6 +393,7 @@ func (s *System) illuminate(d *Dwell, mode *Mode, st world.State, found []contac
 	model := s.models[st.Num]
 	if moves(&st) {
 		b := c
+		model, look := s.fluct.vary(d, &st, model, look)
 		b.members = []member{{state: st, num: st.Num, model: model, look: look, rcs: model.RCS(look), dist: dist}}
 		found = append(found, b)
 	}
@@ -468,14 +514,31 @@ func (s *System) decide(d *Dwell, mode *Mode, c *contact) {
 		return
 	}
 	// Elevation tells aircraft from the ground, roughly.
-	if above := c.height + s.rnd.NormFloat64()*c.slack; d.Mode == air {
-		if above < 2*c.slack && math.Abs(m.rate) < s.cfg.Ground.MaxSpeed {
-			return
-		}
-	} else if above > 2*c.slack {
+	if s.gated(s.rnd, d, c.height, c.slack, m.rate) {
 		return
 	}
 	s.batch = append(s.batch, m)
+}
+
+// airNoiseHeight is how high above the ground the air mode looks, in metres.
+const airNoiseHeight = 15000
+
+// gated says whether the radar's test of elevation throws a detection out: in
+// the air mode what seems to be on the ground and moves like a vehicle, in the
+// others what seems to fly. height is above the ground, slack how well the
+// elevation tells it.
+func (s *System) gated(r *rand.Rand, d *Dwell, height, slack, rate float64) bool {
+	above := height + r.NormFloat64()*slack
+	if d.Mode == air {
+		return above < 2*slack && math.Abs(rate) < s.cfg.Ground.MaxSpeed
+	}
+	return above > 2*slack
+}
+
+// above is how high a place is over the ground or the sea.
+func above(p geo.Vec3) float64 {
+	lon, lat, alt := geo.FromECEF(p)
+	return max(0, alt-world.Height(lon, lat))
 }
 
 // falseAlarms adds what noise and the sea make by themselves.
@@ -487,12 +550,24 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 	c := &s.cells[d.cellNum]
 	add := func(note string, rate, power float64) {
 		u, w := d.u+(2*s.rnd.Float64()-1)*d.uHalf, d.w+(2*s.rnd.Float64()-1)*d.wHalf
-		p, ok := onSurface(&d.truth, u, w, c.alt)
+		// In the air mode, noise may lie at any range of the window, so at any
+		// height on its line of sight. The height comes from the noise's own
+		// source, which leaves the targets' draws alone.
+		alt := c.alt
+		if d.Mode == air {
+			alt += airNoiseHeight * s.nrnd.Float64()
+		}
+		p, ok := onSurface(&d.truth, u, w, alt)
 		if !ok {
 			return
 		}
 		if note == "sea_spike" && !world.IsWater(lonLat(p)) {
 			return
+		}
+		if note == kindSea {
+			// A breaking wave moves with its crest, as the added ones do. The
+			// draw above stays, so the targets' draws stay as they were.
+			rate = s.noiseRate(d, mode, kindSea, p)
 		}
 		x := contact{u: u, w: w, rate: rate, gain: d.gain * d.beamLoss(u-d.u, w-d.w), kept: 1}
 		x.dist, _, _ = d.truth.look(p)
@@ -500,7 +575,22 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 		x.angle = x.energy
 		m := s.measure(d, mode, &x, power)
 		m.note = note
-		if math.Abs(m.rate) >= mode.MinSpeed && math.Abs(m.rate) <= mode.MaxSpeed {
+		if note == kindSea {
+			m.noise = &noiseShape{kind: kindSea} // a breaking wave looks like one
+		}
+		fits := math.Abs(m.rate) >= mode.MinSpeed && math.Abs(m.rate) <= mode.MaxSpeed
+		if fits {
+			// The test of elevation that targets pass, for noise too.
+			m.drop = s.gated(s.nrnd, d, above(p), x.slack, m.rate)
+		}
+		switch {
+		case fits:
+			s.batch = append(s.batch, m)
+		case note == kindSea:
+			// Its rate comes from the noise's own source, so whether it fits
+			// may change with the ratio. It stays in the batch, dropped, so the
+			// targets' draws stay the same.
+			m.drop = true
 			s.batch = append(s.batch, m)
 		}
 	}
@@ -516,18 +606,22 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 	}
 }
 
-// emit hands over one detection, to be written when it is due.
-func (s *System) emit(d *Dwell, m *measured, emit hifi.Emit) {
+// emitWith hands over one detection, to be written when it is due. Its delay
+// and the seed of its profile come from rnd.
+func (s *System) emitWith(rnd *rand.Rand, d *Dwell, m *measured, emit hifi.Emit) {
 	s.made++
 	l := &s.cfg.Latency
-	delay := l.Median * math.Exp(l.Spread*s.rnd.NormFloat64())
-	if s.rnd.Float64() < l.Late {
-		delay += s.rnd.Float64() * (l.Max - delay)
+	delay := l.Median * math.Exp(l.Spread*rnd.NormFloat64())
+	if rnd.Float64() < l.Late {
+		delay += rnd.Float64() * (l.Max - delay)
 	}
 	delay = min(delay, l.Max) + s.modes[d.Mode].Dwell()/2
 	m.header = feed.Header{ID: fmt.Sprintf("mti-%07d", s.made), Feed: feed.MTI, Collected: d.Mid,
 		Available: d.Mid.Add(time.Duration(delay * float64(time.Second))).Truncate(time.Millisecond), Sensor: d.Sensor}
-	m.seed = s.rnd.Uint64()
+	m.seed = rnd.Uint64()
+	if m.drop {
+		return
+	}
 	it := hifi.Item{Header: m.header, Ext: "json", Data: m.file, Note: m.note}
 	for _, x := range m.members {
 		it.Entities = append(it.Entities, s.env.World.Entities()[x.num].ID)

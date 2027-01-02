@@ -40,6 +40,12 @@ type Config struct {
 
 	// Persistent replaces the satellites for studies of how often to look.
 	Persistent Persistent `yaml:"persistent,omitempty"`
+
+	// Noise adds detections of things that are not there; see noise.go.
+	Noise Noise `yaml:"noise,omitempty"`
+
+	// Fluctuation makes echoes change from look to look; see fluctuation.go.
+	Fluctuation Fluctuation `yaml:"fluctuation,omitempty"`
 }
 
 // Radar is a planar array that faces the Earth, long side along the velocity. Its
@@ -130,6 +136,7 @@ func Defaults() Config {
 		Errors: Errors{Ephemeris: 3, Velocity: 0.02, Range: 2, Along: 8e-6, Elevation: 60e-6, Terrain: 8, Sea: 1.5,
 			Gain: 0.7, GainTarget: 0.5, MaxCross: 1500},
 		Latency: Latency{Median: 3.8, Spread: 0.35, Late: 0.02, Max: 30},
+		Noise:   noiseDefaults(),
 	}
 }
 
@@ -155,6 +162,9 @@ func (c *Config) check() error {
 		if p.Every < time.Second || p.Altitude < 1 || p.Grazing <= 0 || p.Grazing > 80 {
 			return fmt.Errorf("persistent radar: every must be at least a second, altitude_km above 1 and grazing_deg above 0 and at most 80")
 		}
+	}
+	if err := c.Noise.check(); err != nil {
+		return err
 	}
 	if c.MinGrazing <= 0 || c.MaxGrazing <= c.MinGrazing {
 		return errors.New("grazing limits must be above zero and in order")

@@ -53,7 +53,11 @@ airfield or ground site are due 1.5 times as often. All of this is in `Config`.
 8. **Also emitted.** Noise false alarms, sea spikes from sea state 4 on, and parts
    that turn: helicopter hubs, and the antenna of a radar truck on station. Files
    do not say which is which; `truth/links` notes `false_alarm`, `sea_spike` and
-   `rotating_part`.
+   `rotating_part`. More noise, of more kinds, can be asked for as a ratio to
+   true detections: see [noise.md](noise.md).
+9. **Fluctuation.** Off by default, the same aspect gives the same RCS and
+   profile. The fluctuation block makes each look differ as real echoes do:
+   see [fluctuation.md](fluctuation.md).
 
 ## Checks
 

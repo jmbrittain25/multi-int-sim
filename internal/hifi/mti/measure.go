@@ -19,6 +19,9 @@ type measured struct {
 	members []member // the strongest first; none for a false alarm
 	note    string
 	seed    uint64
+	noise   *noiseShape // of noise that is not the receiver's
+	added   bool        // noise that the settings ask for, beyond the radar's own
+	drop    bool        // one of the radar's own false alarms that the settings take away
 
 	dist      float64 // true
 	u, w      float64 // as measured
@@ -41,9 +44,15 @@ const rmsAperture = 0.5513 // sqrt(12)/(2π)
 
 // measure draws the errors of one detection.
 func (s *System) measure(d *Dwell, mode *Mode, c *contact, power float64) *measured {
+	return s.measureWith(s.rnd, d, mode, c, power)
+}
+
+// measureWith draws them from a source of its own: noise that the simulator adds
+// on purpose uses one, so that the true detections stay as they were.
+func (s *System) measureWith(rnd *rand.Rand, d *Dwell, mode *Mode, c *contact, power float64) *measured {
 	r, e := &s.cfg.Radar, &s.cfg.Errors
 	wavelength := lightSpeed / r.Frequency
-	n := s.rnd.NormFloat64
+	n := rnd.NormFloat64
 	m := &measured{d: d, sys: s, mode: mode, members: c.members, dist: c.dist,
 		floor: 1 / (c.gain * c.kept), noiseR: n(), noiseG: n()}
 	if len(c.members) > 0 && c.members[0].model == nil {
@@ -234,9 +243,11 @@ func (m *measured) file() ([]byte, error) {
 		SNR: db(m.excess), Grazing: math.Asin(v[2]) / geo.Deg, LookBearing: math.Mod(bearing/geo.Deg+360, 360),
 		Frequency: cfg.Radar.Frequency, Polarization: m.mode.Pol, DwellSeconds: m.mode.Dwell(), FalseAlarmPFA: m.mode.PFA,
 		HRR: h.HRR}
-	gain := m.d.biasGain + e.GainTarget*m.noiseG
+	cal, calSigma := m.sys.fluct.calibration(m.d.Sat)
+	gain := m.d.biasGain + e.GainTarget*m.noiseG + cal
 	o.RCS = db(h.rcs) + gain
-	o.RCSSigma = math.Sqrt(e.Gain*e.Gain + e.GainTarget*e.GainTarget + h.rcsSigma*h.rcsSigma)
+	o.RCSSigma = math.Sqrt(e.Gain*e.Gain + e.GainTarget*e.GainTarget + h.rcsSigma*h.rcsSigma + calSigma*calSigma)
+	o.HRR.Noise += cal // the radar's noise is read in its own units
 	for i := range o.HRR.Profile {
 		o.HRR.Profile[i] += float32(gain)
 	}

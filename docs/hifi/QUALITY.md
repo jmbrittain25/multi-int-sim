@@ -83,3 +83,50 @@ Its errors, detection probability and blind speeds are computed as for the
 satellites, but no sensor can do this over a large area. Set `truth_every` to a
 few seconds when the looks are seconds apart. `self_reports`, `signals` and the
 imagery are as usual.
+
+## Noise in the radar feed
+
+The radar can be made to report noise and clutter as detections, as a ratio
+to its true detections, from 0.1 to 10 and beyond:
+
+```yaml
+mti:
+  noise:
+    ratio: 3   # files of noise for each true detection, in each mode
+```
+
+or `sim hifi -noise-ratio 3`. The kinds, where they come from, what their range
+profiles look like and how the truth names them are in
+[sections/noise.md](sections/noise.md). The true detections of a seed do not
+change with the ratio. Independent checks from eight recordings, and how well
+simple classifiers tell each kind from targets, are in
+[sections/noise-checks.md](sections/noise-checks.md); the summary with plots is
+[NOISE-REPORT.md](NOISE-REPORT.md).
+
+
+## Echoes that do not repeat
+
+Left as it is, the radar gives the same RCS and range profile whenever it sees
+an entity at the same aspect, from any satellite and on any day. The
+fluctuation block makes each look differ as real ones do: small turns of the
+body, vibration, flickering parts, bounces off the ground or sea, walls and
+waves in the way, loads that come and go, and a gain error for each satellite.
+
+```yaml
+mti:
+  fluctuation:
+    preset: harsh            # all of the below; any setting given replaces the preset's
+    attitude_deg: {ground: 1, maritime: 1, air: 0.5}
+    vibration_mm: {ground: 1, maritime: 2, air: 0.5}
+    flicker_db: 3
+    multipath: {enabled: true, road_roughness_m: 0.003, off_road_roughness_m: 0.03, diffuse: 0.2}
+    obscuration: {chance: 0.3, height_m: 1.5, distance_m: 5, width_m: 6, loss_db: 15, waves: 1}
+    load: {every: 12h, level_db: 3, share: 0.25}
+    calibration_db: 1.5
+```
+
+or `sim hifi -fluctuation harsh`, or `FLUCTUATION=harsh` with `docker compose`.
+Off, the files are the same as without it. With harsh the same look differs by
+about 2.5 dB of RCS, another satellite at the same aspect by 3.6 dB, the next
+day by 5 dB; about 4% fewer targets are detected. What each effect does, why
+these values and the checks are in [sections/fluctuation.md](sections/fluctuation.md).
