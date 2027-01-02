@@ -238,6 +238,7 @@ func (m *measured) file() ([]byte, error) {
 	gain := m.d.biasGain + e.GainTarget*m.noiseG + cal
 	o.RCS = db(h.rcs) + gain
 	o.RCSSigma = math.Sqrt(e.Gain*e.Gain + e.GainTarget*e.GainTarget + h.rcsSigma*h.rcsSigma + calSigma*calSigma)
+	o.HRR.Noise += cal // the radar's noise is read in its own units
 	for i := range o.HRR.Profile {
 		o.HRR.Profile[i] += float32(gain)
 	}
