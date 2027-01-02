@@ -191,15 +191,23 @@ func TestFluctuationCalibration(t *testing.T) {
 	}
 }
 
-// The preset costs some time, not much.
-func BenchmarkStepHarsh(b *testing.B) {
-	s, w := newSystem(b, 1, func(c *Config) { c.Fluctuation = Fluctuation{Preset: "harsh"} })
-	n := 0
-	for b.Loop() {
-		s.Step(context.Background(), func(it hifi.Item) { it.Data(); n++ })
-		b.StopTimer()
-		w.Step()
-		b.StartTimer()
+// What the preset costs: a second of the radar with every file made, off and on.
+func BenchmarkStepFiles(b *testing.B) {
+	for _, name := range []string{"off", "harsh"} {
+		b.Run(name, func(b *testing.B) {
+			s, w := newSystem(b, 1, func(c *Config) {
+				if name != "off" {
+					c.Fluctuation = Fluctuation{Preset: name}
+				}
+			})
+			n := 0
+			for b.Loop() {
+				s.Step(context.Background(), func(it hifi.Item) { it.Data(); n++ })
+				b.StopTimer()
+				w.Step()
+				b.StartTimer()
+			}
+			b.ReportMetric(float64(n)/float64(b.N), "files/op")
+		})
 	}
-	b.ReportMetric(float64(n)/float64(b.N), "files/op")
 }

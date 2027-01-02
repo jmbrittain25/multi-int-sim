@@ -123,6 +123,27 @@ func TestFluctuationDump(t *testing.T) {
 		}
 	}
 
+	// Each effect alone, at the same looks.
+	effects := create("effects.csv", "class,effect,off,on")
+	h := presets["harsh"]
+	alone := []struct {
+		name string
+		f    *fluctuation
+	}{{"attitude", only(Fluctuation{Attitude: h.Attitude})}, {"vibration", only(Fluctuation{Vibration: h.Vibration})}, {"flicker", only(Fluctuation{Flicker: h.Flicker})},
+		{"multipath", only(Fluctuation{Multipath: h.Multipath})}, {"obscuration", only(Fluctuation{Obscuration: h.Obscuration})}, {"load", only(Fluctuation{Load: h.Load})},
+		{"calibration", only(Fluctuation{Calibration: h.Calibration})}, {"harsh", f}}
+	for _, id := range fluctClasses {
+		re := rand.New(rand.NewPCG(6, 6))
+		for k := range 600 {
+			st := level(byClass[id][k%len(byClass[id])])
+			az, el, sat := 360*re.Float64(), 15+45*re.Float64(), re.IntN(32)
+			for _, a := range alone {
+				off, on, _, _ := looks(a.f, &st, az, el, fmt.Sprint("effect-", k), sat, start.Add(time.Duration(k)*time.Minute))
+				fmt.Fprintf(effects, "%s,%s,%.5g,%.5g\n", id, a.name, off, on)
+			}
+		}
+	}
+
 	// What a screen hides, when there is one, and what waves hide, against the
 	// grazing angle.
 	cover := create("cover.csv", "class,hs,el,off,on")
