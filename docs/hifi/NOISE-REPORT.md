@@ -17,8 +17,8 @@ All three are in the simulator, off by default, on branch
 
 - `sim hifi -noise-ratio X` (or `mti.noise.ratio` in the YAML, `NOISE=X` with
   compose) makes X files of noise for each true detection, in each radar mode.
-  Over 6 h the ratio came out at 0.993 to 1.005 at a setting of 1 (two seeds)
-  and 9.98 to 9.99 at 10, in every mode.
+  Over 6 h the ratio came out at 0.099 to 0.100 at a setting of 0.1, 0.993 to
+  1.005 at 1 (two seeds) and 9.98 to 9.99 at 10, in every mode.
 - Noise comes in seven kinds: receiver noise, breaking-wave sea spikes, coast
   clutter, land clutter, rain, wind turbines, and a 5% share of clutter built
   like a small target. Each dwell gets more where the sea is rough, along
@@ -196,7 +196,7 @@ the robustness study's settings (`start`, imagery `median_delay: 54m`):
 
 - `runs/noise/s3-r{0,0.1,1,3,10}`, `runs/noise/s7-r{0,1,10}`: made with the
   noise model before the last two fixes; the independent checks used these.
-- `runs/noise-v2/s3-r1-off`, `s7-r1-off`, `s3-r10-off`: the final code (15939f8).
+- `runs/noise-v2/s3-r0.1-off`, `s3-r1-off`, `s7-r1-off`, `s3-r10-off`: the final code (15939f8).
 
 A 6 h run takes 2.5 minutes at ratio 0 and 13 at ratio 10, and about 2 GB at
 ratio 1 and 9 GB at 10. The two HRR feature threads recorded their own runs of

@@ -49,8 +49,8 @@ radar file in eleven is a target.
 - **The radar's own false alarms count towards it.** Where they alone are more
   than the ratio asks for (the air mode makes one for every three aircraft), some
   are left out, as a higher threshold would. Only those that pass the test of
-  elevation count. At ratio 0.1 the air mode ends some 5 to 10% off, because
-  all of it is thinned from its own.
+  elevation count. At ratio 0.1 all of the air mode's noise is its own, thinned;
+  over 6 h it ended at 0.099.
 - **The true detections stay the same.** Noise draws from random numbers of its
   own. A seed gives the same true detections, byte for byte apart from the file
   ID, at any ratio (`TestNoiseLeavesTargetsAlone`). IDs come from one counter
