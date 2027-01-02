@@ -98,7 +98,7 @@ func TestNoiseRatio(t *testing.T) {
 		for k := range 3 {
 			got := noise[k] / real[k]
 			t.Logf("ratio %g, %s: %.0f true, %.0f noise, %.3f", ratio, modeNames[k], real[k], noise[k], got)
-			if math.Abs(got/ratio-1) > 0.2 {
+			if math.Abs(got/ratio-1) > 0.08 {
 				t.Errorf("ratio %g, %s: got %.3f", ratio, modeNames[k], got)
 			}
 		}

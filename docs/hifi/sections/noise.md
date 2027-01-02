@@ -38,9 +38,11 @@ radar file in eleven is a target.
 
 - **The ratio holds in each mode** (ground, maritime, air). The simulator keeps
   count of true detections and of noise in each mode as the run goes, and draws
-  noise for each dwell so that the two stay in the ratio. The first minutes lean
-  on counts of a run of seed 1. Over half an hour the ratio is within about 5%
-  of the setting in every mode, and within 10% over two hours at 10.
+  noise for each dwell so that the two stay in the ratio. What the run still
+  owes, or has made too much of, is paid back over the next dwells, so the
+  ratio holds when traffic grows or falls with the hour. The first minutes
+  lean on counts of a run of seed 1. Over half an hour the ratio is within 3%
+  of the setting in every mode.
 - **The radar's own false alarms count towards it.** Where they alone are more
   than the ratio asks for (the air mode makes one for every three aircraft), some
   are left out, as a higher threshold would.
@@ -117,6 +119,26 @@ which follows from the same geometry and strength. Fields that **differ** becaus
 noise differs: the profile, RCS and SNR read from it, the range rate, and where
 it is.
 
+## Where the numbers come from
+
+| Kind | What was taken from where |
+|---|---|
+| Sea spikes | lifetime of seconds but decorrelation within milliseconds, crest speed about 0.8 of the waves', 2 to 3.5 m/s with 1 m/s of spread, some metres in range, mostly at grazing below 25°: Rosenberg 2012 (DSTO-TR-2820); Rosenberg and Bocquet 2015 (DST-Group-TR-3193, K shape 0.6 / 2.6 / 11 at 20 / 30 / 45°); de Wit and Schouten 2008 (TNO, 20 times the exceedances of Gaussian theory) |
+| Coast | surf nearly as bright as land and moving at some m/s; training across the edge of land and sea spoils the filter: Haller and Lyzenga 2003; Melvin 2000; Wicks et al. 2006. No published rate: 7 to 14 times the open sea per km² is our choice |
+| Land | spectrum of trees in wind, exponential with β = 12 to 4 s/m from light air to gale, so almost nothing beyond 2.5 m/s: Billingsley 2002, ch. 6 |
+| Rain | fills the beam; speed is the wind along the line of sight plus 4 to 8 m/s of fall, 2 to 4 m/s of spread: Nathanson; Skolnik |
+| Wind turbines | blade tips 60 to 100 m/s, aliased over the whole Doppler band; flashes tens of dBsm at fixed places: Poupart 2003 (QinetiQ); Sandia 2014 (SAND2014-19003) |
+| Rates | no ratio of false to true detections is published for any GMTI; specifications quote a false alarm rate of about 0.1 per second (Doerry 2011, SAND2011-1107C). So the ratio is a setting, not a claim |
+
+Features that the literature uses to throw such detections out, and which the
+files allow: length in range, peak-to-average, how even the profile is, its
+entropy, RCS against the threshold, range rate, and whether a place comes back
+(Ousborne et al. 1997, JHU APL; Nguyen et al. 2002, MIT LL Journal 13(2); Shui
+et al. 2014). One strong feature the files do not allow: how alike the profiles
+of the three intervals are (high for a rigid target, low for spikes, rain and
+noise), because a file holds only their average. The real 4607 files may not
+hold them either.
+
 ## Known limits
 
 - Noise is added, not detected: that it passes the threshold is taken as given
@@ -128,4 +150,7 @@ it is.
   no K-distributed texture of the sea, no Bragg lines.
 - No range or Doppler ambiguities, sidelobe detections of strong targets,
   multipath ghosts or jamming.
-- Wind farms are invented places, not real ones.
+- Wind farms are invented places, not real ones. A turbine's tower, which
+  should lay over into a line of 50 to 150 m, is taken as cancelled by the filter.
+- Strong fixed discretes of the land (some 0.4 a km² over 40 dBsm) that leak
+  at nearly no speed are only in part in `clutter_discrete` and fixed land spots.
