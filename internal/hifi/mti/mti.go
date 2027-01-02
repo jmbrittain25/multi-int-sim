@@ -41,6 +41,7 @@ type System struct {
 	enough     [3]float64 // m² that a dwell should be able to see, over the energy that takes
 	models     []*signature.Model
 	rnd        *rand.Rand
+	fluct      *fluctuation // nil unless Config.Fluctuation asks for it
 	made       int
 	// OnDwell, if set, is told of every dwell. Checks use it.
 	OnDwell func(*Dwell)
@@ -97,6 +98,9 @@ func New(env hifi.Env, cfg Config) (*System, error) {
 		if s.sats, err = cfg.Constellation.Make(env.Start, catalogue); err != nil {
 			return nil, err
 		}
+	}
+	if s.fluct, err = newFluctuation(env, cfg.Fluctuation, len(s.sats)); err != nil {
+		return nil, err
 	}
 	s.free, s.view = make([]float64, len(s.sats)), make([][]view, len(s.sats))
 	r := &s.cfg.Radar
@@ -348,6 +352,7 @@ func (s *System) illuminate(d *Dwell, mode *Mode, st world.State, found []contac
 	model := s.models[st.Num]
 	if moves(&st) {
 		b := c
+		model, look := s.fluct.vary(d, &st, model, look)
 		b.members = []member{{state: st, num: st.Num, model: model, look: look, rcs: model.RCS(look), dist: dist}}
 		found = append(found, b)
 	}

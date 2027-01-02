@@ -234,9 +234,10 @@ func (m *measured) file() ([]byte, error) {
 		SNR: db(m.excess), Grazing: math.Asin(v[2]) / geo.Deg, LookBearing: math.Mod(bearing/geo.Deg+360, 360),
 		Frequency: cfg.Radar.Frequency, Polarization: m.mode.Pol, DwellSeconds: m.mode.Dwell(), FalseAlarmPFA: m.mode.PFA,
 		HRR: h.HRR}
-	gain := m.d.biasGain + e.GainTarget*m.noiseG
+	cal, calSigma := m.sys.fluct.calibration(m.d.Sat)
+	gain := m.d.biasGain + e.GainTarget*m.noiseG + cal
 	o.RCS = db(h.rcs) + gain
-	o.RCSSigma = math.Sqrt(e.Gain*e.Gain + e.GainTarget*e.GainTarget + h.rcsSigma*h.rcsSigma)
+	o.RCSSigma = math.Sqrt(e.Gain*e.Gain + e.GainTarget*e.GainTarget + h.rcsSigma*h.rcsSigma + calSigma*calSigma)
 	for i := range o.HRR.Profile {
 		o.HRR.Profile[i] += float32(gain)
 	}

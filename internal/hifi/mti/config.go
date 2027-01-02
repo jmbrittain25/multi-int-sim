@@ -40,6 +40,9 @@ type Config struct {
 
 	// Persistent replaces the satellites for studies of how often to look.
 	Persistent Persistent `yaml:"persistent,omitempty"`
+
+	// Fluctuation makes echoes change from look to look; see fluctuation.go.
+	Fluctuation Fluctuation `yaml:"fluctuation,omitempty"`
 }
 
 // Radar is a planar array that faces the Earth, long side along the velocity. Its
