@@ -41,8 +41,11 @@ radar file in eleven is a target.
   noise for each dwell so that the two stay in the ratio. What the run still
   owes, or has made too much of, is paid back over the next dwells, so the
   ratio holds when traffic grows or falls with the hour. The first minutes
-  lean on counts of a run of seed 1. Over half an hour the ratio is within 3%
-  of the setting in every mode; over 6 h within 1% at ratios 1 and 10.
+  lean on counts of a run of seed 1. Over 6 h the ratio is within 1% of the
+  setting in every mode at ratios 1 and 10; over any 2 h within 2.5% on the
+  ground and at sea and 6% in the air. Half hours
+  swing more: up to 6% on the ground, 8 to 11% at sea and 10 to 17% in the air,
+  where a half hour holds few aircraft.
 - **The radar's own false alarms count towards it.** Where they alone are more
   than the ratio asks for (the air mode makes one for every three aircraft), some
   are left out, as a higher threshold would. Only those that pass the test of

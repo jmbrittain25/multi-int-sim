@@ -181,3 +181,48 @@ Features by kind, maritime mode.
 
 ![](../plots/noise/features_air.png)
 Features by kind, air mode.
+
+## Checked again with the final code
+
+After these checks, feb1a19 moved noise nearer in its chip as targets' bright
+parts lie, and the controller of 2e3020b was already in. The same script was run
+on three new 6 h recordings of 15939f8 (seeds 3 and 7 at ratio 1, seed 3 at 10;
+`python3 docs/hifi/checks/noise.py <bucket>/runs/noise-v2 s3-r1-off s7-r1-off s3-r10-off`).
+
+| Check | Before (05287a0) | Final code |
+|---|---|---|
+| Noise per true file over 6 h, ground / maritime / air, ratio 1 (seed 3; 7) | 0.94 / 0.94 / 1.05; 0.95 / 1.00 / 1.03 | 0.997 / 1.001 / 1.005; 0.995 / 0.993 / 1.001 |
+| the same, ratio 10 (seed 3) | 9.47 / 9.43 / 10.17 | 9.986 / 9.991 / 9.984 |
+| Worst half hour off the setting, ratio 10 (seed 3) | 16% / 15% / 14% | 5.8% / 7.9% / 9.8% |
+| Worst 2 h off the setting, ratio 10 (seed 3) | 8 / 9 / 8% | 1.0 / 0.6 / 1.1% |
+| Worst 2 h, ratio 1 (seeds 3; 7) | | 1.4 / 1.2 / 5.7%; 1.7 / 2.3 / 0.4% |
+| Worst half hour, ratio 1 (seeds 3; 7) | | 6.2 / 10.7 / 17.3%; 5.4 / 5.9 / 10.0% |
+| `ref_bin` minus the chip's middle, 5/50/95%: targets; sea spikes (maritime) | −16/−6/+1.5; always within ±2.5 | −16/−6/+1.5; −18/−6.5/−0.5 |
+| the same: targets; turbines (ground) | −30/−5/+2.5; always within ±2.5 | −29.5/−5/+2.5; −15/−5.5/0 |
+| AUC of `ref_bin` alone: sea spikes, ground turbines, discrete clutter at sea | 0.89, 0.87 to 0.89, 0.81 | 0.54 to 0.56, 0.51 to 0.53, 0.60 to 0.61 |
+| Boosted trees, sea spikes: share caught at 99% of targets kept, without → with `ref_bin` | 0.73 → 0.90 | 0.74 → 0.76 |
+| the same, ground turbines | 0.71 → 0.95 | 0.64 → 0.72 |
+| the same, discrete clutter at sea | 0.66 → 0.73 | 0.64 → 0.72 |
+| Sea spikes, every field | 0.998 / 0.96 | 0.995 / 0.83 |
+| Places that stay: shore / land / turbine; share from places | 5,148 / 9,363 / 1,195; 0.30 / 0.25 | 5,185 / 9,415 / 1,194; 0.30 / 0.25 |
+
+So `ref_bin` no longer gives sea spikes and turbines away. It still adds a
+little for clutter built like a target at sea, whose bright points lie a bin or
+so nearer than a boat's. The ratio holds to 1% over the run, and over any 2 h
+to 2.5% on the ground and at sea and 6% in the air. Half
+hours still swing, most in the air mode, where a half hour holds only about a
+thousand aircraft detections and the noise of each dwell depends on where the
+satellite looks. Single features and the small classifiers came out as before,
+within 0.01 to 0.02.
+
+![](../plots/noise/final/ratio.png)
+The final code: achieved ratio against the setting, and per half hour.
+
+![](../plots/noise/final/gallery_ground.png)
+The final code, ground mode: two random chips of each kind and two targets of the nearest SNR.
+
+![](../plots/noise/final/gallery_maritime.png)
+The final code, maritime mode.
+
+![](../plots/noise/final/gallery_air.png)
+The final code, air mode.
