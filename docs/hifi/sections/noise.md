@@ -90,6 +90,15 @@ of sea, coast and land looks like a small boat or vehicle in the profile. The
 other kinds are meant to be easy for a person to tell from a target: too short
 for their strength, too even, or filling the chip.
 
+## Heights and the test of elevation
+
+Noise passes the same test of elevation as targets: the ground and maritime
+modes drop what seems to fly, the air mode what seems to be on the ground and
+moves like a vehicle. Noise in the air mode lies at any height up to 15 km
+along its line of sight, as noise may lie at any range of the window, so that
+its reported altitude spreads as that of aircraft does rather than sitting on
+the ground. The radar's own false alarms of the air mode do the same.
+
 ## What the truth says
 
 A file of noise has no entities in `truth/links`, and its note begins with its

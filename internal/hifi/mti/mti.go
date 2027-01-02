@@ -335,7 +335,7 @@ func (s *System) detect(d *Dwell, states []world.State, now time.Time, emit hifi
 		// higher threshold. They still draw what they would, so that the rest
 		// stays the same.
 		for _, m := range s.batch {
-			m.drop = m.members == nil && s.nrnd.Float64() >= keep
+			m.drop = m.drop || m.members == nil && s.nrnd.Float64() >= keep
 		}
 		// Added noise goes among the rest at places of its own drawing.
 		for _, m := range added {
@@ -503,14 +503,31 @@ func (s *System) decide(d *Dwell, mode *Mode, c *contact) {
 		return
 	}
 	// Elevation tells aircraft from the ground, roughly.
-	if above := c.height + s.rnd.NormFloat64()*c.slack; d.Mode == air {
-		if above < 2*c.slack && math.Abs(m.rate) < s.cfg.Ground.MaxSpeed {
-			return
-		}
-	} else if above > 2*c.slack {
+	if s.gated(s.rnd, d, c.height, c.slack, m.rate) {
 		return
 	}
 	s.batch = append(s.batch, m)
+}
+
+// airNoiseHeight is how high above the ground the air mode looks, in metres.
+const airNoiseHeight = 15000
+
+// gated says whether the radar's test of elevation throws a detection out: in
+// the air mode what seems to be on the ground and moves like a vehicle, in the
+// others what seems to fly. height is above the ground, slack how well the
+// elevation tells it.
+func (s *System) gated(r *rand.Rand, d *Dwell, height, slack, rate float64) bool {
+	above := height + r.NormFloat64()*slack
+	if d.Mode == air {
+		return above < 2*slack && math.Abs(rate) < s.cfg.Ground.MaxSpeed
+	}
+	return above > 2*slack
+}
+
+// above is how high a place is over the ground or the sea.
+func above(p geo.Vec3) float64 {
+	lon, lat, alt := geo.FromECEF(p)
+	return max(0, alt-world.Height(lon, lat))
 }
 
 // falseAlarms adds what noise and the sea make by themselves.
@@ -522,7 +539,14 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 	c := &s.cells[d.cellNum]
 	add := func(note string, rate, power float64) {
 		u, w := d.u+(2*s.rnd.Float64()-1)*d.uHalf, d.w+(2*s.rnd.Float64()-1)*d.wHalf
-		p, ok := onSurface(&d.truth, u, w, c.alt)
+		// In the air mode, noise may lie at any range of the window, so at any
+		// height on its line of sight. The height comes from the noise's own
+		// source, which leaves the targets' draws alone.
+		alt := c.alt
+		if d.Mode == air {
+			alt += airNoiseHeight * s.nrnd.Float64()
+		}
+		p, ok := onSurface(&d.truth, u, w, alt)
 		if !ok {
 			return
 		}
@@ -539,6 +563,8 @@ func (s *System) falseAlarms(d *Dwell, mode *Mode) {
 			m.noise = &noiseShape{kind: kindSea} // a breaking wave looks like one
 		}
 		if math.Abs(m.rate) >= mode.MinSpeed && math.Abs(m.rate) <= mode.MaxSpeed {
+			// The test of elevation that targets pass, for noise too.
+			m.drop = s.gated(s.nrnd, d, above(p), x.slack, m.rate)
 			s.batch = append(s.batch, m)
 		}
 	}

@@ -315,7 +315,11 @@ func (s *System) noiseEvent(d *Dwell, mode *Mode, i int, kind string) *measured 
 	}
 	switch kind {
 	case kindThermal, kindRain:
-		p, ok = s.inBeam(d, r, c.alt, nil)
+		alt := c.alt
+		if d.Mode == air {
+			alt += airNoiseHeight * r.Float64()
+		}
+		p, ok = s.inBeam(d, r, alt, nil)
 	case kindSea:
 		p, ok = s.inBeam(d, r, c.alt, func(lon, lat float64) bool { return world.IsWater(lon, lat) })
 		if ok {
@@ -381,7 +385,7 @@ func (s *System) noiseEvent(d *Dwell, mode *Mode, i int, kind string) *measured 
 	x.energy = power - float64(looks)
 	x.angle = x.energy
 	m := s.measureWith(r, d, mode, &x, power)
-	if v := math.Abs(m.rate); v < mode.MinSpeed || v > mode.MaxSpeed {
+	if v := math.Abs(m.rate); v < mode.MinSpeed || v > mode.MaxSpeed || s.gated(r, d, above(p), x.slack, m.rate) {
 		return nil
 	}
 	m.note, m.added = kind, true
