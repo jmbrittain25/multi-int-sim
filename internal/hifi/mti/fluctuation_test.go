@@ -40,11 +40,11 @@ func filesOf(t *testing.T, change func(*Config), seconds int) (int, uint64) {
 	return n, h.Sum64()
 }
 
-// Without the block the files are those from before it was added: 1,193 files
-// of the first 300 s at full scale. Change the numbers only when the radar is
+// Without the block the files are those from before it was added (commit
+// 05287a0): 1,193 files in the first 300 s at full scale, and 3,561 with two
+// files of noise for each detection. Change the numbers only when the radar is
 // changed on purpose.
 func TestFluctuationOffIsAsBefore(t *testing.T) {
-	const files, sum = 1193, 0x61478fdfa3a12861
 	var cfg Config
 	if err := yaml.Unmarshal([]byte("fluctuation: {}\n"), &cfg); err != nil {
 		t.Fatal(err)
@@ -52,9 +52,15 @@ func TestFluctuationOffIsAsBefore(t *testing.T) {
 	if cfg.Fluctuation.on() {
 		t.Fatal("an empty block switches something on")
 	}
-	n, h := filesOf(t, func(c *Config) { c.Fluctuation = cfg.Fluctuation }, 300)
-	if n != files || h != sum {
-		t.Errorf("%d files with hash %016x, not %d with %016x as before", n, h, files, uint64(sum))
+	for _, c := range []struct {
+		noise float64
+		files int
+		sum   uint64
+	}{{0, 1193, 0xbab2625705a19bf3}, {2, 3561, 0x19b3c60ca80d3a10}} {
+		n, h := filesOf(t, func(x *Config) { x.Fluctuation, x.Noise.Ratio = cfg.Fluctuation, c.noise }, 300)
+		if n != c.files || h != c.sum {
+			t.Errorf("noise %g: %d files with hash %016x, not %d with %016x as before", c.noise, n, h, c.files, c.sum)
+		}
 	}
 	if b, _ := yaml.Marshal(Defaults()); strings.Contains(string(b), "fluctuation") {
 		t.Error("the settings that a run keeps name the block when it is off")
