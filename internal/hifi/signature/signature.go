@@ -52,6 +52,7 @@ type Model struct {
 	shape *shape
 	seed  uint64
 	scale vec // of this one's length, width and height to the nominal ones
+	vary  *Variation
 }
 
 // layouts is how many different arrangements a class has: other stacks of
